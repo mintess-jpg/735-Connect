@@ -8,11 +8,11 @@
 
 | Platform | Packages |
 |---|---|
-| Windows 10/11 | [Stable ZIP](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.0.0) · [Beta 4 with USB fix](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.1.0-beta.4) |
-| Linux x86-64 | [Portable archive and DEB](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.1.0-beta.4) · [Setup](linux/README.txt) |
+| Windows 10/11 | [Stable ZIP](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.0.0) · [735 Connect v2.2.0 Beta 1](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0-beta.1) |
+| Linux x86-64 | [Portable archive and DEB](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0-beta.1) · [Setup](linux/README.txt) |
 | Android 9+ phone with USB host | [735 Connect Mobile beta](https://github.com/mintess-jpg/735-Connect/releases/tag/v0.6.0-beta) |
 
-Desktop v2.2.0 is a design preview in source. Existing desktop packages still use the Changan App Installer name. Extract the entire Windows ZIP. Linux needs glibc, X11 or XWayland and system ADB.
+Desktop v2.2.0 Beta 1 is available for Windows and Linux. For manual installation, extract the entire 735 Connect Windows ZIP and open `735 Connect.exe`. The legacy ZIP is for older updaters. Linux needs glibc, X11 or XWayland and system ADB.
 
 ![735 Connect Windows preview with Qiyuan A05 pixel artwork](docs/windows.png)
 
