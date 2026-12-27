@@ -1,15 +1,25 @@
 # 735 Connect Mobile
 
+### Android v0.6.0 Beta 2
+
+- EN — Open ☰ for Dashboard, APK Installer, Tools, Terminal and Settings. Tools groups Wi-Fi, screenshots, device profiles and diagnostics. Settings includes language, accent, text size, vehicle model and updates. The launcher artwork is 19% smaller.
+- AZ — ☰ menyusundan idarə panelinə, APK quraşdırmaya, alətlərə, terminala və ayarlara keçin. Wi-Fi, ekran görüntüsü, cihaz profili və diaqnostika Alətlərdədir. Dil, rəng, şrift ölçüsü, model və yeniləmələr Ayarlardadır. İkonun daxilindəki işarə 19% kiçildilib.
+- RU — Меню ☰ открывает обзор, установку APK, инструменты, терминал и настройки. В инструментах доступны Wi-Fi, снимки экрана, профиль устройства и диагностика. В настройках можно выбрать язык, цвет, размер текста и модель, а также проверить обновления. Изображение внутри значка уменьшено на 19%.
+
+- EN — On first launch, the app uses the system language (EN, AZ or RU), falling back to English. Manual preferences are preserved.
+- AZ — İlk açılışda sistem dili (EN, AZ və ya RU) seçilir. Digər dillər üçün ingilis dili istifadə olunur. Əl ilə edilmiş seçim saxlanılır.
+- RU — При первом запуске используется язык системы (EN, AZ или RU), для остальных языков — английский. Выбор пользователя сохраняется.
+
 Android USB host companion for Changan and Qiyuan head units. Inspect APKs, transfer them over USB, and manage installed applications from your phone. No wireless ADB or laptop is required for normal use.
 
-[Download the Android beta](https://github.com/mintess-jpg/735-Connect/releases/tag/v0.6.0-beta) · [Desktop project](https://github.com/mintess-jpg/735-Connect) · [Report a bug](https://github.com/mintess-jpg/735-Connect/issues)
+[Download the Android beta](https://github.com/mintess-jpg/735-Connect/releases/tag/v0.6.0-beta.2) · [Desktop project](https://github.com/mintess-jpg/735-Connect) · [Report a bug](https://github.com/mintess-jpg/735-Connect/issues)
 
 ## Connect
 
 1. Install the release APK on an Android 9+ phone with USB host support. Keep the vehicle parked.
 2. Use a compatible data connection to the head unit's supported device-mode ADB port. Avoid connecting two powered host ports.
 3. Tap **Scan**, select **Connect**, and approve USB access. If required, authorize the phone on the head unit and enter the shell password in the app.
-4. Open **Tools and settings** to choose Azerbaijani, English or Russian, adjust the accent and text size, or choose the vehicle artwork. A manual model selection only changes the display.
+4. Open **☰ → Settings** to choose Azerbaijani, English or Russian, adjust the accent and text size, or choose the vehicle artwork. A manual model selection only changes the display.
 
 ## Install an APK
 

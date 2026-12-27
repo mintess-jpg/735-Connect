@@ -44,7 +44,7 @@ class Smoke {
  ((AppSettings)Field("_settings").GetValue(w)).Language=l;
  Call("ApplyLocalization");
  var dlg=new SignPromptDialog("sample.apk",l);dlg.Measure(new Size(520,700));dlg.Arrange(new Rect(dlg.DesiredSize)); if(l=="az" && theme=="dark") Render(dlg.Content as FrameworkElement,"dialog.png");
- for(int i=0;i<5;i++){Call("SwitchTab",i);var panel=(FrameworkElement)w.Content; panel.Measure(new Size(880,640));panel.Arrange(new Rect(0,0,880,640));panel.UpdateLayout();if(i<2)Render(panel,"ui-"+theme+"-"+l+i+".png");if(l=="az"&&theme=="dark")Render(panel,"tab"+i+".png");if(l=="az" && i==0) Render(panel,theme+".png"); if(l=="az"&&i==4){Call("SelectSettingsPage",true);Render(panel,theme+"-settings.png");}}
+ for(int i=0;i<7;i++){Call("SwitchTab",i);var panel=(FrameworkElement)w.Content; panel.Measure(new Size(1120,800));panel.Arrange(new Rect(0,0,1120,800));panel.UpdateLayout();if(i<2)Render(panel,"ui-"+theme+"-"+l+i+".png");if(l=="az"&&theme=="dark")Render(panel,"tab"+i+".png");if(l=="az" && i==0) Render(panel,theme+".png"); if(l=="az"&&i==4){Call("SelectSettingsPage",true);Render(panel,theme+"-settings.png");}}
  Console.WriteLine(theme+" "+l+" OK");
  }}
  var prefs=(AppSettings)Field("_settings").GetValue(w);prefs.Language="az";prefs.Theme="dark";Call("ApplyThemeChange");Call("StartIntro");if(Field("_intro").GetValue(w)!=null){var loop=new DispatcherFrame();var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(1500)};timer.Tick+=(s,e)=>{timer.Stop();loop.Continue=false;};timer.Start();Dispatcher.PushFrame(loop); Render((FrameworkElement)w.Content,"intro.png");var finish=new DispatcherFrame();var endTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(1300)};endTimer.Tick+=(s,e)=>{endTimer.Stop();finish.Continue=false;};endTimer.Start();Dispatcher.PushFrame(finish);if(Field("_intro").GetValue(w)!=null)throw new Exception("intro still visible");Console.WriteLine("Intro OK");}
@@ -73,6 +73,10 @@ class Smoke {
  var settings=(AppSettings)Field("_settings").GetValue(w);
  settings.Language="az";settings.Theme="dark";
  Call("SwitchTab",0);
+ Call("ToggleUsb");
+ if(((FrameworkElement)Field("_vehicleCard").GetValue(w)).Visibility!=Visibility.Visible)throw new Exception("USB panel hidden");
+ Call("ToggleUsb");
+ if(((FrameworkElement)Field("_vehicleCard").GetValue(w)).Visibility!=Visibility.Collapsed)throw new Exception("USB panel still open");
  var queue=(List<string>)Field("_selectedApkPaths").GetValue(w);
  string fixtures=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString())).FullName;
  foreach(string name in new[]{"LocalSend.apk","MyGesture.apk"}){
@@ -134,8 +138,8 @@ class Smoke {
  } catch(Exception e){Console.WriteLine(e);return 1;}
  }
  static void Render(FrameworkElement root,string name){
- if(name!="dialog.png"){root.Measure(new Size(980,720));root.Arrange(new Rect(0,0,980,720));foreach(string n in new[]{"_installPanel","_settingsPanel","_signerPanel","_appsPanel","_toolsPanel"}){var p=(FrameworkElement)Field(n).GetValue(w);p.BeginAnimation(UIElement.OpacityProperty,null);p.Opacity=1;p.RenderTransform=null;}}else{root.Measure(new Size(520,670));root.Arrange(new Rect(0,0,520,root.DesiredSize.Height));} root.UpdateLayout(); var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap((int)root.ActualWidth,(int)root.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
- var visual=new System.Windows.Media.DrawingVisual();using(var dc=visual.RenderOpen()){dc.DrawRectangle(new System.Windows.Media.VisualBrush(root),null,new Rect(0,0,root.ActualWidth,root.ActualHeight));}bmp.Render(visual);var enc=new System.Windows.Media.Imaging.PngBitmapEncoder();enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));using(var f=File.Create(name))enc.Save(f);
+ if(name!="dialog.png"){root.Measure(new Size(1120,800));root.Arrange(new Rect(0,0,1120,800));foreach(string n in new[]{"_homePage","_installPanel","_settingsPanel","_signerPanel","_appsPanel","_toolsPanel"}){var p=(FrameworkElement)Field(n).GetValue(w);p.BeginAnimation(UIElement.OpacityProperty,null);p.Opacity=1;p.RenderTransform=null;}}else{root.Measure(new Size(520,670));root.Arrange(new Rect(0,0,520,root.DesiredSize.Height));} root.UpdateLayout(); var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap((int)root.ActualWidth,(int)root.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+ var visual=new System.Windows.Media.DrawingVisual();using(var dc=visual.RenderOpen()){dc.DrawRectangle(new System.Windows.Media.VisualBrush(root),null,new Rect(0,0,root.ActualWidth,root.ActualHeight));}if(name=="dialog.png")bmp.Render(visual);else bmp.Render(root);var enc=new System.Windows.Media.Imaging.PngBitmapEncoder();enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));using(var f=File.Create(name))enc.Save(f);
  }
  static void SynchronizationContextSetup(){System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());}
 }

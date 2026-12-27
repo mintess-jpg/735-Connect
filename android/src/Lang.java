@@ -4,6 +4,9 @@ final class Lang {
  static String t(String text){
   if(lang==0)return text;
   switch(text){
+   case "İdarə paneli": return lang==1?"Dashboard":"Обзор";
+   case "APK quraşdır": return lang==1?"APK Installer":"Установка APK";
+   case "Mağaza": return lang==1?"Store":"Магазин";
    case "APK  /  QURAŞDIRMA": return lang==1?"APK  /  INSTALL":"APK  /  УСТАНОВКА";
    case "Telefondan bir APK seç": return lang==1?"Select an APK from your phone":"Выберите APK на телефоне";
    case "Orijinal imzanı saxla": return lang==1?"Keep original signature":"Сохранить исходную подпись";

@@ -44,12 +44,61 @@ function New-BrandBytes([int]$size,[bool]$wordOnly){
 $logo=New-BrandBytes 384 $false
 foreach($f in 'logo.png','src/logo.png','assets/logo.png'){[IO.File]::WriteAllBytes("$root/$f",$logo)}
 [IO.File]::WriteAllBytes("$root/linux/assets/mark.png",(New-BrandBytes 600 $true))
-$sizes=256,128,64,48,32,16
+function New-SmallIcon([int]$size){
+ # Snap every edge to full device pixels. Leave a dark gutter between digits.
+ $bmp=[Drawing.Bitmap]::new($size,$size)
+ $g=[Drawing.Graphics]::FromImage($bmp)
+ $rim=[int][math]::Round($size/8)
+ $g.FillRectangle($ink,0,$rim,$size,($size-2*$rim))
+ $g.FillRectangle($ink,$rim,0,($size-2*$rim),$size)
+ $c=[int][math]::Ceiling($rim/3)
+ $g.FillRectangle($ink,$c,$c,($size-2*$c),($size-2*$c))
+ if($size -le 20){
+  $digits=@('11101110111','00100010100','01001110111','01000010001','01001110111')
+ }else{
+  $digits=@('11111011111011111','00001000001010000','00010000001010000','00100001111011111','00100000001000001','01000000001000001','01000011111011111')
+ }
+ $w=$digits[0].Length
+ $dw=[Math]::Max($w,[int][Math]::Floor($size*0.80))
+ if(($dw%2) -ne ($size%2)){$dw++}
+ $dh=[Math]::Max($digits.Length,[int][Math]::Round($size*0.295))
+ $dx=[int](($size-$dw)/2)
+ $dy=$size-$dh-[int][math]::Round($size*0.095)
+ $top=[int][math]::Round($size*0.105)
+ $h=$dy-$top-[int][math]::Max(1,[math]::Round($size*0.09))
+ $edge=[int][math]::Round($size*0.09)
+ $bar=[int][math]::Max(2,[math]::Round($size*0.115))
+ $left=$edge+$bar+[int][math]::Max(1,[math]::Round($size*0.055))
+ $stroke=[int][math]::Ceiling($h*0.235)
+ for($y=0;$y -lt $h;$y++){
+  $d=[math]::Min($y,$h-1-$y)
+  $corner=[int][math]::Max(0,[math]::Round($h*0.215)-$d)
+  if($d -ge 1){
+   $cut=[int][math]::Min($bar-1,$corner)
+   $g.FillRectangle($mint,($edge+$cut),($top+$y),($bar-$cut),1)
+   $g.FillRectangle($mint,($size-$edge-$bar),($top+$y),($bar-$cut),1)
+  }
+  $g.FillRectangle($mint,($left+$corner),($top+$y),($size-2*($left+$corner)),1)
+  if($d -ge $stroke){$g.FillRectangle($ink,($left+$stroke),($top+$y),($size-2*($left+$stroke)),1)}
+ }
+ for($y=0;$y -lt $dh;$y++){
+  $row=$digits[[int][Math]::Floor($y*$digits.Length/$dh)]
+  for($x=0;$x -lt $dw;$x++){
+   if($row[[int][Math]::Floor($x*$w/$dw)] -eq '1'){
+    $g.FillRectangle([Drawing.Brushes]::White,($dx+$x),($dy+$y),1,1)
+   }
+  }
+ }
+ $s=[IO.MemoryStream]::new()
+ $bmp.Save($s,[Drawing.Imaging.ImageFormat]::Png);$g.Dispose();$bmp.Dispose()
+ return ,$s.ToArray()
+}
+$sizes=256,128,96,80,64,48,40,32,24,20,16
 $stream=[IO.MemoryStream]::new();$writer=[IO.BinaryWriter]::new($stream)
-$writer.Write([int16]0);$writer.Write([int16]1);$writer.Write([int16]6)
-$offset=102;$icons=@{}
+$writer.Write([int16]0);$writer.Write([int16]1);$writer.Write([int16]$sizes.Length)
+$offset=6+16*$sizes.Length;$icons=@{}
 foreach($n in $sizes){
- $icons[$n]=New-BrandBytes $n $false
+ if($n -le 40){$icons[$n]=New-SmallIcon $n}else{$icons[$n]=New-BrandBytes $n $false}
  $writer.Write([byte]($n%256));$writer.Write([byte]($n%256));$writer.Write([int16]0)
  $writer.Write([int16]1);$writer.Write([int16]32);$writer.Write([int]$icons[$n].Length);$writer.Write([int]$offset)
  $offset+=$icons[$n].Length

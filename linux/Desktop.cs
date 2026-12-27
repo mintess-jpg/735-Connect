@@ -51,9 +51,9 @@ namespace ChanganApp
         readonly Dictionary<string,Bitmap> images=new Dictionary<string,Bitmap>();
         readonly string[] colors={"Mint","Ember","Rose","Gold"};
         readonly string[] methods={"SignModeAsk","SignedStd","Std","SignedAlt","Alt"};
-        readonly string[] tabs={"TabInstall","TabSigner","TabApps","TabTools","TabSettings"};
+        readonly string[] tabs={"TabInstall","TabSigner","TabApps","TabTools","TabSettings","Overview","Market"};
         string serial,model,version,signFile="",journal="",query="";
-        int tab,mode,sort;
+        bool showUsb; int tab=5,mode,sort;
         bool grant=true,replace=true,system,busy;
         string[] devices=new string[0];
         Grid layout;
@@ -93,7 +93,7 @@ namespace ChanganApp
         public MainView(){
             Title="735 Connect";
             journal=T("InstallReadyLog")+"\n";
-            Width=990;Height=740;MinWidth=840;MinHeight=620;
+            Width=1120;Height=800;MinWidth=840;MinHeight=620;
             WindowStartupLocation=WindowStartupLocation.CenterScreen;
             Icon=new WindowIcon(Path.Combine(AppContext.BaseDirectory,"logo.png"));
             FontFamily=new FontFamily("avares://Changan735/fonts#Geist, DejaVu Sans");
@@ -172,47 +172,96 @@ namespace ChanganApp
             int ci=Math.Max(0,Array.IndexOf(colors,config.Accent));
             accent=ColorOf((light?new[]{"#00674F","#A6400E","#A2244B","#815700"}:new[]{"#67E7BA","#F08A3C","#FF96AB","#F4C559"})[ci]);
             bg=ColorOf(light?"#F4F0E8":"#121212");paper=ColorOf(light?"#FFFDF8":"#1C1C1C");
-            ink=ColorOf(light?"#17140F":"#F5F0E4");muted=ColorOf(light?"#574F40":"#C5BCAC");
-            rule=ColorOf(light?"#D8CFBE":"#494949");onAccent=ColorOf(light?"#FFFFFF":"#15110C");
+            ink=ColorOf(light?"#17140F":"#F5F0E4");muted=ColorOf(light?"#574F40":"#B9B9B9");
+            rule=ColorOf(light?"#D8CFBE":"#343434");onAccent=ColorOf(light?"#FFFFFF":"#15110C");
             Background=bg;Foreground=ink;
-            layout=new Grid{RowDefinitions=new RowDefinitions("Auto,Auto,*,145"),ColumnDefinitions=new ColumnDefinitions("300,*"),Margin=new Thickness(18),IsEnabled=!busy};
-            var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(0,0,0,15)};
-            brand.Children.Add(new Image{Width=36,Height=36,Source=Picture("logo.png")});
-            brand.Children.Add(Label(T("AppTitle"),19,ink,true));brand.Children.Add(new Image{Source=Picture("assets/mark.png"),Width=66,Height=22});brand.Children.Add(Label("LINUX   /   2.2.0 β1",11,muted));
-            Put(layout,brand,0,0,2);
-            var menu=new WrapPanel{Margin=new Thickness(0,0,0,8)};
-            for(int i=0;i<tabs.Length;i++){
-                int j=i;var b=Click(T(tabs[i]),()=>{tab=j;Draw();},tab==i);b.Margin=new Thickness(0,0,6,4);menu.Children.Add(b);
+            layout=new Grid{RowDefinitions=new RowDefinitions("68,0,*,127"),ColumnDefinitions=new ColumnDefinitions("218,274,*"),Background=bg,IsEnabled=!busy};
+            var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(24,0,0,0),VerticalAlignment=VerticalAlignment.Center};
+            brand.Children.Add(new Image{Source=Picture("assets/mark.png"),Width=66,Height=22});
+            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("LINUX   /   2.2.0 β2",11,muted));
+            Put(layout,new Border{Child=brand,BorderBrush=rule,BorderThickness=new Thickness(0,0,0,1)},0,0,3);
+            var menu=new StackPanel{Margin=new Thickness(14,24,14,0)};
+            var caption=Label(T("Rail"),12,muted);caption.Margin=new Thickness(14,0,0,14);menu.Children.Add(caption);
+            string[] symbols={"↓","✎","▦","⚙","☰","⌂","▤"};
+            foreach(int i in new[]{5,0,6,1,2,3,4}){
+                int j=i;var b=Click(symbols[i]+"   "+T(tabs[i]),()=>{showUsb=false;tab=j;Draw();},false);b.HorizontalContentAlignment=Avalonia.Layout.HorizontalAlignment.Left;b.HorizontalAlignment=Avalonia.Layout.HorizontalAlignment.Stretch;b.Margin=new Thickness(0,0,0,3);b.Height=47;b.FontSize=14;b.Foreground=i==tab?accent:muted;b.Background=i==tab?new SolidColorBrush(((ISolidColorBrush)accent).Color,0.14):bg;b.BorderBrush=i==tab?accent:bg;b.BorderThickness=new Thickness(3,0,0,0);menu.Children.Add(b);
             }
-            Put(layout,menu,1,0,2);
-            if(tab!=4){
-                var left=Card(new ScrollViewer{Content=Connection()});left.Margin=new Thickness(0,0,12,0);Put(layout,left,2);
+            var rail=new Grid{RowDefinitions=new RowDefinitions("*,Auto")};Put(rail,menu,0);
+            var device=Click("●  "+(dev.Serial==null?T("Connect"):model),()=>{tab=0;showUsb=true;Draw();});
+            device.Margin=new Thickness(14,10);Put(rail,device,1);
+            var edge=new Border{Child=rail,BorderBrush=rule,BorderThickness=new Thickness(0,0,1,0)};
+            Put(layout,edge,2,0);Grid.SetRowSpan(edge,2);
+            bool side=tab==1||tab==2||tab==3||tab==0&&showUsb;
+            if(side){
+                var left=Card(new ScrollViewer{Content=Connection()});left.Margin=new Thickness(10,20,0,0);Put(layout,left,2,1);
             }
-            Control body=tab==0?InstallView():tab==1?Signer():tab==2?Apps():tab==3?Tools():Settings();
-            Put(layout,Card(tab==2?body:new ScrollViewer{Content=body}),2,tab==4?0:1,tab==4?2:1);
+            Control body=tab>=5?Overview():tab==0?InstallView():tab==1?Signer():tab==2?Apps():tab==3?Tools():Settings();
+            if(tab==0)body=Stack(Row(Label(T("TabInstall"),27,ink,true),Click("USB / "+T("Connect"),()=>{showUsb=!showUsb;Draw();})),Card(body));
+            Control page=tab==2?body:new ScrollViewer{Content=body};
+            if(tab>0&&tab<5)page=Card(page);
+            page.Margin=new Thickness(side?12:30,24,30,16);
+            Put(layout,page,2,side?2:1,side?1:2);
             console=new TextBox{IsReadOnly=true,Text=journal,AcceptsReturn=true,Background=bg,Foreground=ink,
                 FontFamily=new FontFamily("avares://Changan735/fonts#Geist Mono, monospace"),FontSize=12,TextWrapping=TextWrapping.Wrap,
                 BorderThickness=new Thickness(0)};
             var bottom=new Grid{RowDefinitions=new RowDefinitions("Auto,*"),ColumnDefinitions=new ColumnDefinitions("*,Auto")};
-            Put(bottom,Label(T("TerminalHeader"),12,accent,true),0);
+            Put(bottom,Label(T(tab==5?"ConsoleTitle":"TerminalHeader"),12,accent,true),0);
             Put(bottom,Btn(T("CopyLogs"),async()=>await Clipboard.SetTextAsync(journal)),0,1);
-            Put(bottom,console,1,0,2);var card=Card(bottom);card.Padding=new Thickness(12,5);card.Margin=new Thickness(0,10,0,0);
-            Put(layout,card,3,0,2);Content=layout;
+            Put(bottom,console,1,0,2);var card=Card(bottom);card.Padding=new Thickness(12,5);card.Margin=new Thickness(30,0,30,9);card.Background=bg;
+            Put(layout,card,3,1,2);Content=layout;
             console.CaretIndex=journal.Length;
+        }
+        Control Overview(){
+            var section=Stack(Label(T(tabs[tab]),27,ink,true));section.Spacing=18;
+            if(tab==6){
+                for(int i=0;i<DeviceProfile.CatalogLinks.GetLength(0);i++){
+                    string url=DeviceProfile.CatalogLinks[i,1];
+                    section.Children.Add(Click(DeviceProfile.CatalogLinks[i,0]+"   ↗",()=>{
+                        try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url){UseShellExecute=true});}
+                        catch(Exception e){Log(e.Message);}
+                    }));
+                }
+                return section;
+            }
+            var feature=Card(Connection());feature.Height=232;feature.Padding=new Thickness(30,20);section.Children.Add(feature);
+            var metrics=new Grid{ColumnDefinitions=new ColumnDefinitions("*,*,*"),Margin=new Thickness(-7,0),Height=140};
+            var values=DeviceProfile.Metrics(profile);
+            string[] titles={T("Disk"),T("Memory"),T("ScreenLabel")};
+            for(int i=0;i<3;i++){
+                string note=i==0?T("ProfileFree"):i==1?T("TotalRam"):profile!=null&&profile.Dpi.HasValue?profile.Dpi+" DPI":"—";
+                var tile=Card(Stack(Label(titles[i].ToUpperInvariant(),12,muted),Label(values[i],23,ink,true),Label(note,13,muted)));
+                tile.Padding=new Thickness(21);tile.Margin=new Thickness(7,0);Put(metrics,tile,0,i);
+            }
+            section.Children.Add(metrics);
+            var summary=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto")};
+            Put(summary,Stack(Label(T("QueueName"),18,ink,true),Label(queue.Count+" "+T("FileUnit"),13,muted)),0);
+            var open=Click(T("OpenQueue")+"   →",()=>{showUsb=false;tab=0;Draw();});open.Height=44;Put(summary,open,0,1);
+            var queueCard=Card(summary);queueCard.Height=97;queueCard.Padding=new Thickness(21);section.Children.Add(queueCard);
+            return section;
         }
         Control Connection(){
             int i=DetectModel(model);
             if(i<0)i=Array.IndexOf(Models,config.Vehicle);
-            int art=i<0?2:i;
+            int art=i<0?0:i;
             var car=new Border{Background=accent,Height=144,OpacityMask=new ImageBrush(Picture("assets/trace"+art+".png")){Stretch=Stretch.Uniform}};
             RenderOptions.SetBitmapInterpolationMode(car,BitmapInterpolationMode.None);
             var choose=Select(devices,Array.IndexOf(devices,serial),n=>{
                 if(devices[n]==serial)return;
                 serial=devices[n];Disconnect();Draw();
             });
-            return Stack(Label(T("Device"),12,accent,true),car,Label((i<0?T("PreviewCar")+" · ":"")+Models[art],15,ink,true),
+            var info=Stack(Label((i<0?T("PreviewCar")+" · ":"")+Models[art],tab==5?19:15,ink,true),
                 Label(dev.Serial==null?T("ConnectHint"):T("ConnectedPrefix")+dev.Serial+"\n"+model+" · Android "+version,12,muted),choose,
                 Row(Btn(T("RefreshDevices"),Refresh),Btn(T("Connect"),Connect,true)));
+            if(tab!=5)return Stack(Label(T("Device"),12,accent,true),car,info);
+            car.Height=188;
+            var install=Click(T("TabInstall")+"   ↗",()=>{showUsb=dev.Serial==null;tab=0;Draw();},true);
+            var shop=Click(T("Market"),()=>{tab=6;Draw();});install.Height=shop.Height=44;
+            info=Stack(Label("●   "+(dev.Serial==null?T("PreviewCar"):T("UsbOnline")),12,accent),
+                Label(dev.Serial!=null&&i<0?model:Models[art],32,ink,true),
+                Label(dev.Serial==null?T("ConnectHint"):"Android "+version+"   ·   API "+(profile==null?"—":profile.Api.ToString()),14,muted),
+                Row(install,shop));info.VerticalAlignment=VerticalAlignment.Center;
+            var hero=new Grid{ColumnDefinitions=new ColumnDefinitions("44*,56*")};
+            Put(hero,info,0);Put(hero,car,0,1);return hero;
         }
         DeviceProfile profile;
         int catalogVersion;
@@ -295,7 +344,7 @@ namespace ChanganApp
             }
             var install=Btn(T("InstallBtn"),Install,true);install.IsEnabled=dev.Serial!=null && queue.Count!=0;
             install.HorizontalAlignment=HorizontalAlignment.Stretch;
-            var body=Stack(Label(T("Queue")+"  /  "+queue.Count,12,accent,true),
+            var body=Stack(Label(T("QueueName")+"  /  "+queue.Count,18,ink,true),
                 Row(Btn(T("AddFile"),async()=>{Add(await Pick(true));}),Click(T("ClearFiles"),()=>{queue.Clear();Draw();})),
                 queue.Count==0?(Control)new Border{BorderBrush=rule,BorderThickness=new Thickness(1),Padding=new Thickness(14),MinHeight=90,Child=Label(T("DropTitle"),14,muted)}:new ScrollViewer{MaxHeight=115,Content=files},
                 Label(T("Method"),12,muted),Select(methods.Select(T).ToArray(),mode,n=>mode=n),
@@ -512,9 +561,9 @@ namespace ChanganApp
 #endif
             foreach(var language in new[]{"az","ru","en"}){
                 config.Lang=language;
-                for(tab=0;tab<5;tab++){Draw();await Task.Delay(90);layout.UpdateLayout();
+                for(tab=0;tab<7;tab++){Draw();await Task.Delay(90);layout.UpdateLayout();
 #if DEBUG
-                if(language=="az"){using(var bitmap=new RenderTargetBitmap(new PixelSize(990,740))){bitmap.Render(layout);bitmap.Save("preview"+tab+".png");}}
+                if(language=="az"){using(var bitmap=new RenderTargetBitmap(new PixelSize((int)Bounds.Width,(int)Bounds.Height))){bitmap.Render(layout);bitmap.Save("preview"+tab+".png");}}
 #endif
                 }
             }

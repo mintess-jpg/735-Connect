@@ -20,7 +20,7 @@ namespace ChanganApp
         public bool Light {get;set;}
         public bool Intro {get;set;}
         public int Mode {get;set;}
-        public Options(){ Lang="az"; Accent="Mint"; Password="adb36987"; Vehicle=""; Intro=true; }
+        public Options(){ string locale=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName; Lang=locale=="az"||locale=="ru"?locale:"en"; Accent="Mint"; Password="adb36987"; Vehicle=""; Intro=true; }
         static string FileName {
             get {
                 string dir=Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
