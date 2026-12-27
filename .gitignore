@@ -1,0 +1,11 @@
+sdk/
+out/
+*.apk
+*.idsig
+assets/cert.jks
+release/
+ROADMAP.md
+*.pass
+*.jks
+*.p12
+*.keystore
