@@ -228,7 +228,7 @@ namespace ChanganApp
             _settings = AppSettings.Load(_baseDir);
             _labelCache = AppCatalog.LoadLabelCache(_labelCachePath);
 
-            Title = "Changan App Installer";
+            Title = "735 Connect";
             Width = 980;
             Height = 720;
             MinWidth = 880;
@@ -352,19 +352,23 @@ namespace ChanganApp
             {
                 try
                 {
-                    var logo=new Border { Width=30,Height=30, Margin=new Thickness(0,0,12,0),
-                        Background=BrushHex("Accent"),OpacityMask=new ImageBrush(new BitmapImage(new Uri(logoPath,UriKind.Absolute))) };
-                    var picture = new DrawingVisual();
-                    using (var dc = picture.RenderOpen())
+                    var original=new BitmapImage(new Uri(logoPath,UriKind.Absolute));
+                    var source=new FormatConvertedBitmap(original,PixelFormats.Bgra32,null,0);
+                    int width=source.PixelWidth,height=source.PixelHeight;
+                    byte[] pixels=new byte[width*height*4];
+                    source.CopyPixels(pixels,width*4,0);
+                    var accent=BrushHex("Accent").Color;
+                    for(int k=0;k<pixels.Length;k+=4)
                     {
-                        dc.PushOpacityMask(logo.OpacityMask);
-                        dc.DrawRectangle(BrushHex("Accent"), null, new Rect(0,0,64,64));
-                        dc.Pop();
+                        if(pixels[k+2]!=83 || pixels[k+1]!=241 || pixels[k]!=213)continue;
+                        pixels[k]=accent.B;pixels[k+1]=accent.G;pixels[k+2]=accent.R;
                     }
-                    var image = new RenderTargetBitmap(64,64,96,96,PixelFormats.Pbgra32);
-                    image.Render(picture);
-                    image.Freeze();
-                    Icon = image;
+                    var tinted=BitmapSource.Create(width,height,96,96,PixelFormats.Bgra32,null,pixels,width*4);
+                    tinted.Freeze();
+                    var logo=new Image{Width=36,Height=36,Margin=new Thickness(0,0,10,0),Source=tinted};
+                    var icon=new TransformedBitmap(tinted,new ScaleTransform(64.0/width,64.0/height));
+                    icon.Freeze();
+                    Icon=icon;
                     titleLeft.Children.Add(logo);
                 }
                 catch (IOException) { }
@@ -623,7 +627,7 @@ namespace ChanganApp
             footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             footerGrid.Children.Add(_telegramBtn);
-            var signature = new TextBlock { Text="735", FontFamily=new FontFamily(Theme.MonoFont), FontSize=Theme.Type.Eyebrow, Foreground=BrushHex("TextSecondary"), VerticalAlignment=VerticalAlignment.Center };
+            var signature=BrandMark();
             Grid.SetColumn(signature, 1);
             footerGrid.Children.Add(signature);
             footer.Child = footerGrid;
@@ -1875,7 +1879,7 @@ namespace ChanganApp
             Title = T("AppTitle");
             _titleText.Text = T("AppTitle");
             _subtitleText.Text = T("AppSubtitle");
-            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3)+" β4";
+            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3)+" β1";
 
             _tabTexts[0].Text = T("TabInstall");
             _tabTexts[1].Text = T("TabSigner");
@@ -3477,7 +3481,7 @@ namespace ChanganApp
         private string BuildDiagnosticsReport(bool withLogcat, string installLog)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("Changan App Installer - diagnostics");
+            sb.AppendLine("735 Connect - diagnostics");
             sb.AppendLine("Generated: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             sb.AppendLine("Version: " + GetAppVersionText());
             sb.AppendLine("OS: " + Environment.OSVersion.VersionString + " (" + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ")");

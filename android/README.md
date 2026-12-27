@@ -2,7 +2,7 @@
 
 Android USB host companion for Changan and Qiyuan head units. Inspect APKs, transfer them over USB, and manage installed applications from your phone. No wireless ADB or laptop is required for normal use.
 
-[Download the Android beta](https://github.com/mintess-jpg/735-Connect-Mobile/releases/tag/v0.6.0-beta) · [Desktop project](https://github.com/mintess-jpg/Changan-App-Installer) · [Report a bug](https://github.com/mintess-jpg/735-Connect-Mobile/issues)
+[Download the Android beta](https://github.com/mintess-jpg/735-Connect/releases/tag/v0.6.0-beta) · [Desktop project](https://github.com/mintess-jpg/735-Connect) · [Report a bug](https://github.com/mintess-jpg/735-Connect/issues)
 
 ## Connect
 
@@ -29,7 +29,7 @@ Keep the original signature whenever possible. Changing signers can prevent upda
 
 ## Build on Windows
 
-Use PowerShell 7 from the project root. Place JDK 17 in `sdk/jdk-17*`, Android SDK Platform 35 in `sdk/android-35`, and Android Build Tools 35 in `sdk/android-15` (the extracted archive directory). Download [apksig 4.2.2](https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/4.2.2/apksig-4.2.2.jar) as `sdk/apksig.jar`. Its hash is checked by the build.
+Use PowerShell 7 from the android directory. Place JDK 17 in `sdk/jdk-17*`, Android SDK Platform 35 in `sdk/android-35`, and Android Build Tools 35 in `sdk/android-15` (the extracted archive directory). Download [apksig 4.2.2](https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/4.2.2/apksig-4.2.2.jar) as `sdk/apksig.jar`. Its hash is checked by the build.
 
 Run `./build.ps1`. A local signing identity is generated on first build. Keep the SDK folder private. Locally signed builds cannot update an official installation. The optional shared signing feature requires the matching authorized PKCS#12 file at `assets/cert.jks`. It is excluded from source control.
 

@@ -57,15 +57,13 @@ namespace ChanganApp
             using(var input=typeof(MainWindow).Assembly.GetManifestResourceStream("trace"+index))
             {
                 var mask=BitmapFrame.Create(input,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
-                var drawing=new DrawingVisual();
-                using(var dc=drawing.RenderOpen())
-                {
-                    dc.PushOpacityMask(new ImageBrush(mask));
-                    dc.DrawRectangle(accent,null,new Rect(0,0,mask.PixelWidth,mask.PixelHeight));
-                    dc.Pop();
-                }
-                var result=new RenderTargetBitmap(mask.PixelWidth,mask.PixelHeight,96,96,PixelFormats.Pbgra32);
-                result.Render(drawing);
+                var source=new FormatConvertedBitmap(mask,PixelFormats.Bgra32,null,0);
+                int w=source.PixelWidth,h=source.PixelHeight;
+                var bytes=new byte[w*h*4];
+                source.CopyPixels(bytes,w*4,0);
+                var c=accent.Color;
+                PixelSketch.Render(bytes,w,h,c.R,c.G,c.B);
+                var result=BitmapSource.Create(w,h,96,96,PixelFormats.Bgra32,null,bytes,w*4);
                 result.Freeze();
                 _lastModel=index; _lastAccent=accent.Color; _lastSketch=result;
                 return result;
@@ -166,7 +164,7 @@ namespace ChanganApp
             _connection = new StackPanel();
             DockPanel.SetDock(_connection,Dock.Bottom); left.Children.Add(_connection);
             _car = new Image { Stretch=Stretch.Uniform, Margin=new Thickness(0,4,0,4) };
-            RenderOptions.SetBitmapScalingMode(_car,BitmapScalingMode.HighQuality);
+            RenderOptions.SetBitmapScalingMode(_car,BitmapScalingMode.NearestNeighbor);
             left.Children.Add(_car);
             var device = Surface(left);
             device.Margin=new Thickness(0,0,12,0); top.Children.Add(device);
@@ -368,6 +366,7 @@ namespace ChanganApp
             body.Children.Add(MakeSettingRow(out label,out desc,_modelPicker));
             label.Text=T("CarArt");desc.Text=T("ArtHelp");
             _preview=new Image {Height=124,Margin=new Thickness(0,8,0,4)};
+            RenderOptions.SetBitmapScalingMode(_preview,BitmapScalingMode.NearestNeighbor);
             body.Children.Add(_preview);
             _appearance.Children.Add(Surface(body));
             SelectSettingsPage(_showThemes);
@@ -376,8 +375,13 @@ namespace ChanganApp
 
         private UIElement BrandMark()
         {
-            var mark=new StackPanel { Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center };
-            mark.Children.Add(MakeVectorPath("M4,0 H22 L12,22 H6 L14,5 H3 Z M25,0 H43 L40,10 L37,12 L38,14 L35,22 H17 L19,17 H31 L32,14 H23 L25,9 H34 L35,5 H23 Z M46,0 H64 L62,5 H50 L49,9 H60 L55,22 H38 L40,17 H51 L52,14 H41 Z",BrushHex("Accent"),58,20));
+            var bitmap=new BitmapImage();
+            using(var stream=typeof(MainWindow).Assembly.GetManifestResourceStream("pixel735"))
+            {
+                bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;
+                bitmap.StreamSource=stream;bitmap.EndInit();bitmap.Freeze();
+            }
+            var mark=new Image {Source=bitmap,Width=66,Height=22,Stretch=Stretch.Uniform};
             return mark;
         }
     }

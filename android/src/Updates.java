@@ -12,7 +12,7 @@ import java.util.*;
 import org.json.*;
 
 public class Updates extends android.content.BroadcastReceiver {
- static final String repo="mintess-jpg/735-Connect-Mobile";
+ static final String repo="mintess-jpg/735-Connect";
  static void catalog(Main m){
   String[] apps={"LocalSend  1.19.1  ·  Apache-2.0","NewPipe  0.29.3  ·  GPL-3.0"};
   String[] links={"localsend/localsend/releases/tag/v1.19.1","TeamNewPipe/NewPipe/releases/tag/v0.29.3"};
@@ -52,7 +52,11 @@ public class Updates extends android.content.BroadcastReceiver {
      JSONObject r=list.getJSONObject(j);
      if(r.optBoolean("draft")||!preview&&r.optBoolean("prerelease"))continue;
      if(!r.optString("tag_name").matches("v[0-9]+\\.[0-9]+\\.[0-9]+(-beta(\\.[0-9]+)?)?"))continue;
-     next=r;break;
+     JSONArray assets=r.optJSONArray("assets");
+     boolean mobile=false;
+     if(assets!=null)for(int a=0;a<assets.length();a++)
+      if("mobile.txt".equals(assets.getJSONObject(a).optString("name")))mobile=true;
+     if(mobile){next=r;break;}
     }
     PackageInfo self=m.getPackageManager().getPackageInfo(m.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES);
     if(next==null||next.getString("tag_name").equals("v"+self.versionName)){

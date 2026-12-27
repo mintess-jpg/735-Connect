@@ -67,7 +67,20 @@ namespace ChanganApp
         Bitmap Picture(string name){
             if(!images.ContainsKey(name)){
                 var image=new Bitmap(Path.Combine(AppContext.BaseDirectory,name));
-                if(images.Count>=5){
+                if(name.StartsWith("assets/trace")){
+                    var size=image.PixelSize;
+                    int stride=size.Width*4;
+                    var pixels=new byte[stride*size.Height];
+                    var pin=System.Runtime.InteropServices.GCHandle.Alloc(pixels,System.Runtime.InteropServices.GCHandleType.Pinned);
+                    try{
+                        image.CopyPixels(new PixelRect(size),pin.AddrOfPinnedObject(),pixels.Length,stride);
+                        PixelSketch.Render(pixels,size.Width,size.Height,255,255,255);
+                        var stepped=new Bitmap(Avalonia.Platform.PixelFormat.Bgra8888,Avalonia.Platform.AlphaFormat.Unpremul,
+                            pin.AddrOfPinnedObject(),size,new Vector(96,96),stride);
+                        image.Dispose();image=stepped;
+                    }finally{pin.Free();}
+                }
+                if(images.Count>=6){
                     string stale=images.Keys.First(k=>k.StartsWith("assets/trace") && k!=lastArt);
                     var old=images[stale];images.Remove(stale);
                     Avalonia.Threading.Dispatcher.UIThread.Post(()=>old.Dispose(),Avalonia.Threading.DispatcherPriority.Background);
@@ -78,7 +91,7 @@ namespace ChanganApp
             return images[name];
         }
         public MainView(){
-            Title="Changan App Installer   /   735";
+            Title="735 Connect";
             journal=T("InstallReadyLog")+"\n";
             Width=990;Height=740;MinWidth=840;MinHeight=620;
             WindowStartupLocation=WindowStartupLocation.CenterScreen;
@@ -164,8 +177,8 @@ namespace ChanganApp
             Background=bg;Foreground=ink;
             layout=new Grid{RowDefinitions=new RowDefinitions("Auto,Auto,*,145"),ColumnDefinitions=new ColumnDefinitions("300,*"),Margin=new Thickness(18),IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(0,0,0,15)};
-            brand.Children.Add(new Border{Width=32,Height=32,Background=accent,OpacityMask=new ImageBrush(Picture("logo.png"))});
-            brand.Children.Add(Label(T("AppTitle"),19,ink,true));brand.Children.Add(Label("735",24,accent,true));brand.Children.Add(Label("LINUX   /   2.1.0 β4",11,muted));
+            brand.Children.Add(new Image{Width=36,Height=36,Source=Picture("logo.png")});
+            brand.Children.Add(Label(T("AppTitle"),19,ink,true));brand.Children.Add(new Image{Source=Picture("assets/mark.png"),Width=66,Height=22});brand.Children.Add(Label("LINUX   /   2.2.0 β1",11,muted));
             Put(layout,brand,0,0,2);
             var menu=new WrapPanel{Margin=new Thickness(0,0,0,8)};
             for(int i=0;i<tabs.Length;i++){
@@ -192,6 +205,7 @@ namespace ChanganApp
             if(i<0)i=Array.IndexOf(Models,config.Vehicle);
             int art=i<0?2:i;
             var car=new Border{Background=accent,Height=144,OpacityMask=new ImageBrush(Picture("assets/trace"+art+".png")){Stretch=Stretch.Uniform}};
+            RenderOptions.SetBitmapInterpolationMode(car,BitmapInterpolationMode.None);
             var choose=Select(devices,Array.IndexOf(devices,serial),n=>{
                 if(devices[n]==serial)return;
                 serial=devices[n];Disconnect();Draw();
@@ -471,7 +485,7 @@ namespace ChanganApp
         Task Intro(){
             var done=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var car=new Image{Source=Picture("assets/A05.png"),Width=640,HorizontalAlignment=HorizontalAlignment.Right};
-            var mark=Label("735",105,accent,true);mark.Margin=new Thickness(56,0,0,110);
+            var mark=new Image{Source=Picture("assets/mark.png"),Width=300,Height=100,HorizontalAlignment=HorizontalAlignment.Left};mark.Margin=new Thickness(56,0,0,110);
             var board=new Grid{Background=bg,ClipToBounds=true,Children={car,mark}};
             var host=new Grid();Content=null;host.Children.Add(layout);host.Children.Add(board);Content=host;
             mark.Opacity=0;car.RenderTransform=new TranslateTransform(480,0);
