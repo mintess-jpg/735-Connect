@@ -164,16 +164,16 @@ namespace ChanganApp
 
         public static readonly Palette Dark = new Palette
         {
-            Bg = "#0D0C0A",
-            Surface = "#16140F",
-            SurfaceAlt = "#1C1914",
-            Sunken = "#100E0B",
-            Hover = "#231F17",
-            Selected = "#33291B",
-            Chip = "#201C15",
-            Tile = "#272117",
-            Border = "#2C261C",
-            BorderStrong = "#463C2B",
+            Bg = "#121212",
+            Surface = "#1C1C1C",
+            SurfaceAlt = "#222222",
+            Sunken = "#161616",
+            Hover = "#292929",
+            Selected = "#343434",
+            Chip = "#252525",
+            Tile = "#272727",
+            Border = "#333333",
+            BorderStrong = "#494949",
             BorderFocus = "#F08A3C",
             TextPrimary = "#F5F0E4",
             TextSecondary = "#B9AE99",
@@ -192,12 +192,12 @@ namespace ChanganApp
             Danger = "#F07A6A",
             DangerSoft = "#33201C",
             Warning = "#E8B84B",
-            DisabledBg = "#17140F",
-            DisabledBorder = "#2A2419",
+            DisabledBg = "#191919",
+            DisabledBorder = "#303030",
             DisabledFg = "#6B6354",
-            TerminalBg = "#090806",
+            TerminalBg = "#0D0D0D",
             TerminalText = "#EDE5D6",
-            WindowBorder = "#322B1F"
+            WindowBorder = "#383838"
         };
 
         public static bool IsDark = true;

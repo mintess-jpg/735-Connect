@@ -171,9 +171,9 @@ namespace ChanganApp
             RequestedThemeVariant=light?ThemeVariant.Light:ThemeVariant.Dark;
             int ci=Math.Max(0,Array.IndexOf(colors,config.Accent));
             accent=ColorOf((light?new[]{"#00674F","#A6400E","#A2244B","#815700"}:new[]{"#67E7BA","#F08A3C","#FF96AB","#F4C559"})[ci]);
-            bg=ColorOf(light?"#F4F0E8":"#0D0C0A");paper=ColorOf(light?"#FFFDF8":"#16140F");
+            bg=ColorOf(light?"#F4F0E8":"#121212");paper=ColorOf(light?"#FFFDF8":"#1C1C1C");
             ink=ColorOf(light?"#17140F":"#F5F0E4");muted=ColorOf(light?"#574F40":"#C5BCAC");
-            rule=ColorOf(light?"#D8CFBE":"#40392F");onAccent=ColorOf(light?"#FFFFFF":"#15110C");
+            rule=ColorOf(light?"#D8CFBE":"#494949");onAccent=ColorOf(light?"#FFFFFF":"#15110C");
             Background=bg;Foreground=ink;
             layout=new Grid{RowDefinitions=new RowDefinitions("Auto,Auto,*,145"),ColumnDefinitions=new ColumnDefinitions("300,*"),Margin=new Thickness(18),IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(0,0,0,15)};
