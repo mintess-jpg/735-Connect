@@ -41,15 +41,16 @@ namespace ChanganApp
             return Path.Combine(baseDir, "app_settings.json");
         }
 
-        public static AppSettings Load(string baseDir)
+        public static AppSettings Load(string baseDir, string importPath=null)
         {
             var s = new AppSettings();
             try
             {
-                string path = SettingsPath(baseDir);
+                string path = importPath ?? SettingsPath(baseDir);
                 if (!File.Exists(path)) return s;
                 string json = File.ReadAllText(path, Encoding.UTF8);
 
+                if(importPath!=null && (ReadJsonString(json,"Language")==null || !json.Trim().EndsWith("}"))) throw new FormatException();
                 string lang = ReadJsonString(json, "Language");
                 if (lang == "az" || lang == "ru" || lang == "en") s.Language = lang;
 
@@ -73,9 +74,9 @@ namespace ChanganApp
                 s.Intro = ReadJsonString(json,"Intro") != "false";
                 s.Vehicle = ReadJsonString(json, "Vehicle") ?? "";
                 string theme = ReadJsonString(json, "Theme");
-                if (theme == "light" || theme == "dark" || theme == "system") s.Theme = theme;
+                if (theme == "oled" || theme == "light" || theme == "dark" || theme == "system") s.Theme = theme;
             }
-            catch { }
+            catch { if(importPath!=null)throw; }
             return s;
         }
 

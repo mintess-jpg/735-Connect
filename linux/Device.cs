@@ -17,6 +17,7 @@ namespace ChanganApp
         public string Accent {get;set;}
         public string Vehicle {get;set;}
         public string Password {get;set;}
+        public bool Oled {get;set;}
         public bool Light {get;set;}
         public bool Intro {get;set;}
         public int Mode {get;set;}

@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.2.0 · Windows, Linux & Android
+
+- **EN** — Windows and Linux share the 735 dashboard, pixel vehicle artwork and APK queue. Use Ctrl+K to find a page. Settings adds OLED Black, custom #RRGGBB colors, offline demo metrics and appearance import from an older settings file. Import leaves credentials and installation preferences unchanged.
+- **AZ** — Windows və Linux-da 735 idarə paneli, piksel avtomobil təsvirləri və APK növbəsi var. Ctrl+K ilə bölmə axtarın. Ayarlardan OLED Black, #RRGGBB rəngi, oflayn demo göstəriciləri və köhnə görünüş ayarlarının idxalı mümkündür. Parol və quraşdırma seçimləri dəyişmir.
+- **RU** — В Windows и Linux доступны панель 735, пиксельные изображения автомобилей и очередь APK. Ctrl+K открывает поиск разделов. В настройках появились OLED Black, цвет #RRGGBB, демоданные без подключения и импорт оформления. Пароль и настройки установки сохраняются.
+
+- **EN** — Android joins the desktop release at 2.2.0. The USB password field is prefilled and editable. Changan APK v2 signing is selected by default. Change it under ☰ → Settings → APK signing. Your choice persists. Check the signer before confirming each installation. Changing signatures can prevent updates.
+- **AZ** — Android də 2.2.0 buraxılışına keçdi. USB parolu əvvəlcədən doldurulur və dəyişdirilə bilər. Standart seçim Changan APK v2 imzasıdır. ☰ → Ayarlar → APK imzası bölməsində seçim yadda saxlanır. Quraşdırmanı təsdiqləməzdən əvvəl imzanı yoxlayın. İmzanın dəyişməsi yeniləməyə mane ola bilər.
+- **RU** — Android переходит на общую версию 2.2.0. Поле пароля USB заполнено заранее и доступно для редактирования. По умолчанию выбрана подпись Changan APK v2. Выбор сохраняется в ☰ → Настройки → Подпись APK. Перед установкой проверьте подпись. Её смена может помешать обновлению.
+
+- **EN** — Smoother page transitions. Use the 735 Connect ZIP for Windows. The second ZIP supports older updaters. Linux x86-64 includes DEB and tar.gz. Signed update manifests and SHA-256 checksums are included.
+- **AZ** — Səhifə keçidləri yumşaldılıb. Windows üçün 735 Connect ZIP faylını seçin. İkinci ZIP köhnə yeniləyicilər üçündür. Linux x86-64 üçün DEB və tar.gz mövcuddur. İmzalı yeniləmə manifestləri və SHA-256 əlavə olunub.
+- **RU** — Переходы между страницами стали плавнее. Для Windows выберите ZIP 735 Connect. Второй ZIP нужен старым версиям программы обновления. Для Linux x86-64 доступны DEB и tar.gz. Добавлены подписанные манифесты и контрольные суммы SHA-256.
+
 ## v2.2.0 Beta 2 · Windows & Linux · Android v0.6.0 Beta 2
 
 - EN — Desktop dashboard with USB status, device metrics, APK queue and store links. Android adds compact dashboard shortcuts and pixel vehicle previews.

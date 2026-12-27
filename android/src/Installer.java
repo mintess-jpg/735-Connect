@@ -32,7 +32,13 @@ final class Installer {
   sign=new Spinner(m);
   ArrayAdapter<String> modes=new ArrayAdapter<>(m,android.R.layout.simple_spinner_item,new String[]{Lang.t("Orijinal imzanı saxla"),Lang.t("Changan açarı · APK v2"),Lang.t("Öz PKCS#12 açarım · APK v2")});
   modes.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-  sign.setAdapter(modes);m.add(panel,sign,46,2);
+  sign.setAdapter(modes);sign.setSelection(m.pref.getInt("apkSigning",1));
+  sign.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+   public void onItemSelected(AdapterView<?> parent,android.view.View view,int position,long id){
+    m.pref.edit().putInt("apkSigning",position).apply();
+   }
+   public void onNothingSelected(AdapterView<?> parent){}
+  });
   LinearLayout actions=m.panel(panel,true,false);
   browse=m.button(actions,Lang.t("APK seç"),false,()->pick(PICK));
   install=m.button(actions,Lang.t("Quraşdır"),true,()->inspect(true));

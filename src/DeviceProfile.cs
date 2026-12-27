@@ -7,6 +7,11 @@ namespace ChanganApp
     public sealed class DeviceProfile
     {
         // Keep optional output separate from the model and authentication responses.
+        public static DeviceProfile Preview()
+        {
+            return new DeviceProfile { Api=28, Abis="arm64-v8a", RamKiB=4194304,
+                TotalKiB=33554432, FreeKiB=19293798, Resolution="1920 × 720", Dpi=240 };
+        }
         public const string Marker = "__735_INFO__";
         public const string Query = "echo " + Marker +
             "; echo API=$(getprop ro.build.version.sdk)" +

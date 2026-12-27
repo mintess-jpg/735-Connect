@@ -94,12 +94,18 @@ public class Main extends Activity {
    l==0?"Ayarlar":l==1?"Settings":"Настройки"};
  }
  void open(int index){
+  boolean changed=section!=index;
   section=index;
   home.setText(titles()[index]);
   for(int i=0;i<sections.length;i++)
    for(View v:sections[i])v.setVisibility(i==index?View.VISIBLE:View.GONE);
   sections[3][0].setVisibility(index>=1&&index<=3?View.VISIBLE:View.GONE);
-  page.post(()->page.scrollTo(0,0));
+  page.scrollTo(0,0);
+  if(changed){
+   page.animate().cancel();page.setAlpha(.72f);page.setTranslationY(dp(8));
+   page.animate().alpha(1f).translationY(0).setDuration(200)
+    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+  }
  }
  @Override public void onBackPressed(){if(section!=0)open(0);else super.onBackPressed();}
  void drawer(){
@@ -110,7 +116,7 @@ public class Main extends Activity {
   list.setPadding(dp(18),dp(32),dp(18),dp(24));
   ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.mark);
   mark.setScaleType(ImageView.ScaleType.FIT_START);add(list,mark,32,0);
-  text(list,"Connect   /   0.6.0 β2",13,MUTED,mono);
+  text(list,"Connect   /   2.2.0",13,MUTED,mono);
   String[] items=titles();
   String[] symbols={"▦","↓","◇",">_","⚙"};
   for(int i=0;i<items.length;i++){
@@ -125,7 +131,7 @@ public class Main extends Activity {
   w.setBackgroundDrawable(new ColorDrawable(CARD));
   w.setLayout(Math.min(dp(310),getResources().getDisplayMetrics().widthPixels*85/100),-1);
   dialog.setCanceledOnTouchOutside(true);dialog.show();
-  scroll.setTranslationX(-dp(310));scroll.animate().translationX(0).setDuration(180).start();
+  scroll.setTranslationX(-dp(310));scroll.animate().translationX(0).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).setDuration(240).start();
  }
  public void onCreate(Bundle bundle){
   super.onCreate(bundle);
@@ -143,7 +149,7 @@ public class Main extends Activity {
   logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
   logo.setImageResource(R.drawable.mark);logo.setContentDescription("735");slot(header,logo,64,40);
   TextView title=text(null,"Connect",18,TEXT,bold);title.setGravity(Gravity.CENTER_VERTICAL);slot(header,title,0,40);
-  TextView tag=text(null,"0.6.0 β2",12,MINT,mono);tag.setGravity(Gravity.CENTER);slot(header,tag,78,40);
+  TextView tag=text(null,"2.2.0",12,MINT,mono);tag.setGravity(Gravity.CENTER);slot(header,tag,78,40);
   LinearLayout nav=panel(root,true,false);
   home=text(null,Lang.t("İdarə paneli"),22,TEXT,bold);slot(nav,home,0,48);home.getLayoutParams().height=-2;
   LinearLayout car=panel(root,false,true);
@@ -153,7 +159,7 @@ public class Main extends Activity {
   LinearLayout quick=panel(car,true,false);
   LinearLayout usb=panel(root,false,true);
   text(usb,"USB  /  ADB",12,MUTED,mono);
-  pass=input(Lang.t("ADB parolu · tələb olunarsa"),true);add(usb,pass,45,8);
+  pass=input(Lang.t("ADB parolu · tələb olunarsa"),true);pass.setText("adb36987");add(usb,pass,45,8);
   LinearLayout controls=panel(usb,true,false);
   scan=button(controls,Lang.t("Axtar"),false,this::scan);
   connect=button(controls,Lang.t("Qoşul"),true,()->{if(bridge!=null||!scan.isEnabled()){reset();state(Lang.t("USB  /  Ayrıldı"),false);}else permission();});
@@ -180,6 +186,8 @@ public class Main extends Activity {
   send=button(actions,Lang.t("Göndər"),true,()->execute(false));
   LinearLayout tools=panel(root,false,true),settings=panel(root,false,true);
   root.removeView(console);root.addView(console);
+  text(settings,Lang.lang==0?"APK imzası":Lang.lang==1?"APK signing":"Подпись APK",13,MINT,mono);
+  add(settings,installer.sign,52,4);
   String[] labels=this.controls.labels();
   for(int i=0;i<labels.length;i++){
    final int index=i;

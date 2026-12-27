@@ -1,6 +1,6 @@
 using System.Reflection;
 
-[assembly: AssemblyInformationalVersion("2.2.0-beta.2")]
+[assembly: AssemblyInformationalVersion("2.2.0")]
 [assembly: AssemblyTitle("735 Connect")]
 [assembly: AssemblyDescription("APK signer and installer for Changan / Qiyuan head units")]
 [assembly: AssemblyProduct("735 Connect")]
