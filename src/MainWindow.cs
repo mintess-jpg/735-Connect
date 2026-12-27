@@ -1265,7 +1265,8 @@ namespace ChanganApp
             _themeCombo.Items.Add(new ComboBoxItem { Tag = Theme.ModeSystem });
             _themeCombo.Items.Add(new ComboBoxItem { Tag = Theme.ModeLight });
             _themeCombo.Items.Add(new ComboBoxItem { Tag = Theme.ModeDark });
-            _themeCombo.SelectedIndex = _settings.Theme == Theme.ModeLight ? 1
+            _themeCombo.Items.Add(new ComboBoxItem { Tag="oled",Content="OLED Black" });
+            _themeCombo.SelectedIndex = _settings.Theme=="oled"?3:_settings.Theme == Theme.ModeLight ? 1
                 : (_settings.Theme == Theme.ModeDark ? 2 : 0);
             _themeCombo.SelectionChanged += (s, e) =>
             {
@@ -1846,15 +1847,16 @@ namespace ChanganApp
 
         private static void AnimateTabIn(UIElement panel)
         {
-            panel.Opacity = 0.25;
+            if(!SystemParameters.ClientAreaAnimation)return;
+            panel.Opacity = 1;
             var tt = new TranslateTransform(0, 6);
             panel.RenderTransform = tt;
 
-            var daOpacity = new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(150))
+            var daOpacity = new DoubleAnimation(.72,1.0, TimeSpan.FromMilliseconds(190))
             {
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             };
-            var daTrans = new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(150))
+            var daTrans = new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(190))
             {
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             };
@@ -1892,7 +1894,7 @@ namespace ChanganApp
             Title = T("AppTitle");
             _titleText.Text = T("HeaderName");
             _subtitleText.Text = T("AppSubtitle");
-            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3)+" β2";
+            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3);
 
             _headerLocale.Text="USB    /    "+_settings.Language.ToUpperInvariant()+"      "; _railTitle.Text=T("Rail");_tabTexts[5].Text=T("Overview"); _tabTexts[6].Text=T("Market");
             _tabTexts[0].Text = T("TabInstall");
@@ -3239,6 +3241,7 @@ namespace ChanganApp
             if(_intro!=null){EndIntro();e.Handled=true;return;}
             bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
 
+            if(ctrl && e.Key==Key.K){e.Handled=true;QuickFind();return;}
             if (ctrl && e.Key >= Key.D1 && e.Key <= Key.D5)
             {
                 SwitchTab((int)e.Key - (int)Key.D1);

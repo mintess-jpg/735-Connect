@@ -94,6 +94,30 @@ namespace ChanganApp
         private Image _car, _preview;
         private TextBlock _carName, _vehicleHeader, _queueHeader;
         private string _reportedModel;
+        private bool demo;
+        private void QuickFind(){
+            var box=new TextBox{Margin=new Thickness(12),MinHeight=36,VerticalContentAlignment=VerticalAlignment.Center};
+            var list=new ListBox{Margin=new Thickness(12,0,12,12)};
+            var panel=new DockPanel();DockPanel.SetDock(box,Dock.Top);panel.Children.Add(box);panel.Children.Add(list);
+            var dialog=new Window{Owner=this,Title="735 Connect · Ctrl+K",Width=400,Height=355,
+                Background=BrushHex("Bg"),Content=panel,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+            Action filter=delegate{
+                list.Items.Clear();
+                foreach(int i in new[]{5,0,6,1,2,3,4})if(_tabTexts[i].Text.IndexOf(box.Text,StringComparison.CurrentCultureIgnoreCase)>=0)
+                    list.Items.Add(new ListBoxItem{Content=_tabTexts[i].Text,Tag=i,Padding=new Thickness(8)});
+                list.SelectedIndex=list.Items.Count>0?0:-1;
+            };
+            Action go=delegate{var item=list.SelectedItem as ListBoxItem;if(item!=null){dialog.Close();SwitchTab((int)item.Tag);}};
+            box.TextChanged+=delegate{filter();};filter();
+            list.MouseDoubleClick+=delegate{go();};
+            dialog.PreviewKeyDown+=(s,e)=>{
+                if(e.Key==System.Windows.Input.Key.Escape)dialog.Close();
+                else if(e.Key==System.Windows.Input.Key.Enter)go();
+                else if(e.Key==System.Windows.Input.Key.Down){list.SelectedIndex=Math.Min(list.Items.Count-1,list.SelectedIndex+1);e.Handled=true;}
+                else if(e.Key==System.Windows.Input.Key.Up && list.Items.Count>0){list.SelectedIndex=Math.Max(0,list.SelectedIndex-1);e.Handled=true;}
+            };
+            dialog.Loaded+=delegate{box.Focus();};dialog.ShowDialog();
+        }
         private bool _showThemes;
         private Button _generalButton, _themesButton;
         private ComboBox _modelPicker, _quickMode;
@@ -185,7 +209,8 @@ namespace ChanganApp
             _dropZoneBorder.Visibility=shop?Visibility.Collapsed:Visibility.Visible;
             _overviewHost.Visibility=shop?Visibility.Visible:Visibility.Collapsed;
             bool online=_selectedSerial!=null && _profile!=null;
-            var p=online?_profile:null;
+            bool preview=!online && demo;
+            var p=online?_profile:preview?DeviceProfile.Preview():null;
             string model=(_carName.Text??"").Split('·').Last().Trim();
             if(online&&DetectModel(_reportedModel)<0)model=_reportedModel;
             _railDevice.Children.Clear();
@@ -212,9 +237,9 @@ namespace ChanganApp
             hero.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(0.44,GridUnitType.Star)});
             hero.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(0.56,GridUnitType.Star)});
             var info=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
-            info.Children.Add(DashLabel("●  "+(online?T("UsbOnline"):T("PreviewCar").ToUpperInvariant()),12,"Accent",true));
+            info.Children.Add(DashLabel("●  "+(preview?"DEMO":online?T("UsbOnline"):T("PreviewCar").ToUpperInvariant()),12,"Accent",true));
             var name=DashLabel(model,34);name.Margin=new Thickness(0,8,0,10);info.Children.Add(name);
-            info.Children.Add(DashLabel(online?"Android "+_androidRelease+"   ·   API "+p.Api+"   ·   "+(p.Abis??"").Split(',')[0]:T("ConnectHint"),14,"TextSecondary"));
+            info.Children.Add(DashLabel(preview?"Android 9   ·   API 28   ·   arm64-v8a":online?"Android "+_androidRelease+"   ·   API "+p.Api+"   ·   "+(p.Abis??"").Split(',')[0]:T("ConnectHint"),14,"TextSecondary"));
             var actions=new WrapPanel{Margin=new Thickness(0,22,0,0)};
             var install=DashAction(T("TabInstall")+"   ↗",0,true);actions.Children.Add(install);
             if(!online)install.Click+=delegate{if(!_showUsb){_showUsb=true;ShowOverview();}};
@@ -472,6 +497,28 @@ namespace ChanganApp
                 swatches.Children.Add(button);
             }
             body.Children.Add(swatches);
+            var row=new WrapPanel();
+            var hex=new TextBox{Width=116,MaxLength=7,Text=Theme.P.Accent,VerticalContentAlignment=VerticalAlignment.Center};
+            var apply=MakeSecondaryButton("HEX  ✓",12,8);
+            apply.Click+=delegate{
+                if(!Regex.IsMatch(hex.Text,"^#[0-9a-fA-F]{6}$")){hex.Text=Theme.P.Accent;hex.SelectAll();return;}
+                _settings.Accent=hex.Text;_settings.Save(_baseDir);ApplyThemeChange();
+            };
+            row.Children.Add(hex);row.Children.Add(apply);
+            var import=MakeSecondaryButton(_settings.Language=="az"?"Görünüşü idxal et":_settings.Language=="ru"?"Импорт оформления":"Import appearance",12,8);
+            import.Click+=delegate{
+                var picker=new Microsoft.Win32.OpenFileDialog{Filter="Settings|*.json"};
+                if(picker.ShowDialog(this)!=true)return;
+                try{
+                    var old=AppSettings.Load(_baseDir,picker.FileName);
+                    _settings.Theme=old.Theme;_settings.Accent=old.Accent;_settings.Intro=old.Intro;_settings.Vehicle=old.Vehicle;
+                    _settings.Save(_baseDir);ApplyThemeChange();
+                }catch{MessageBox.Show(this,"Invalid settings JSON");}
+            };
+            row.Children.Add(import);body.Children.Add(row);
+            var sample=MakeCheckBox(demo);sample.Content="Demo · Android 9";
+            sample.Click+=delegate{demo=sample.IsChecked==true;SwitchTab(5);};
+            body.Children.Add(sample);
             var intro=MakeCheckBox(_settings.Intro);intro.Content=T("StartupAnimation");
             intro.Margin=new Thickness(0,8,0,18);
             intro.Click+=(s,e)=>{_settings.Intro=intro.IsChecked==true;_settings.Save(_baseDir);};

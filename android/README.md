@@ -1,6 +1,12 @@
 # 735 Connect Mobile
 
-### Android v0.6.0 Beta 2
+### 2.2.0
+
+- **EN** — Android joins the desktop release at 2.2.0. The USB password field is prefilled and editable. Changan APK v2 signing is selected by default. Change it under ☰ → Settings → APK signing. Your choice persists. Check the signer before confirming each installation. Changing signatures can prevent updates.
+- **AZ** — Android də 2.2.0 buraxılışına keçdi. USB parolu əvvəlcədən doldurulur və dəyişdirilə bilər. Standart seçim Changan APK v2 imzasıdır. ☰ → Ayarlar → APK imzası bölməsində seçim yadda saxlanır. Quraşdırmanı təsdiqləməzdən əvvəl imzanı yoxlayın. İmzanın dəyişməsi yeniləməyə mane ola bilər.
+- **RU** — Android переходит на общую версию 2.2.0. Поле пароля USB заполнено заранее и доступно для редактирования. По умолчанию выбрана подпись Changan APK v2. Выбор сохраняется в ☰ → Настройки → Подпись APK. Перед установкой проверьте подпись. Её смена может помешать обновлению.
+
+### Android · ☰
 
 - EN — Open ☰ for Dashboard, APK Installer, Tools, Terminal and Settings. Tools groups Wi-Fi, screenshots, device profiles and diagnostics. Settings includes language, accent, text size, vehicle model and updates. The launcher artwork is 19% smaller.
 - AZ — ☰ menyusundan idarə panelinə, APK quraşdırmaya, alətlərə, terminala və ayarlara keçin. Wi-Fi, ekran görüntüsü, cihaz profili və diaqnostika Alətlərdədir. Dil, rəng, şrift ölçüsü, model və yeniləmələr Ayarlardadır. İkonun daxilindəki işarə 19% kiçildilib.
@@ -12,7 +18,7 @@
 
 Android USB host companion for Changan and Qiyuan head units. Inspect APKs, transfer them over USB, and manage installed applications from your phone. No wireless ADB or laptop is required for normal use.
 
-[Download the Android beta](https://github.com/mintess-jpg/735-Connect/releases/tag/v0.6.0-beta.2) · [Desktop project](https://github.com/mintess-jpg/735-Connect) · [Report a bug](https://github.com/mintess-jpg/735-Connect/issues)
+[Download the Android APK](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0) · [Desktop project](https://github.com/mintess-jpg/735-Connect) · [Report a bug](https://github.com/mintess-jpg/735-Connect/issues)
 
 ## Connect
 
@@ -23,11 +29,11 @@ Android USB host companion for Changan and Qiyuan head units. Inspect APKs, tran
 
 ## Install an APK
 
-Select up to 20 files. The queue is session-only. Select one entry, review its compatibility report, choose a signing mode, then confirm installation. Each package is confirmed separately. To retry, select the entry and install again. The install command allows updates of existing packages.
+Select up to 20 files. The queue is session-only. Select one entry, review its compatibility report, check the signing mode, then confirm installation. Each package is confirmed separately. To retry, select the entry and install again. The install command allows updates of existing packages.
 
 The inspector shows the input certificate fingerprint, API, native libraries and available split information. A question mark means information was unavailable. A device can still reject an APK after these checks. Split bundles are not installed as a set.
 
-Keep the original signature whenever possible. Changing signers can prevent updates. The distributed app contains the shared Changan signing material, which can be extracted by anyone with the APK. Do not treat this key as confidential or as proof of publisher identity. Personal PKCS#12 files are read only when selected. The app release key is separate.
+To preserve the original signature, select that option in Settings before installing. Changing signers can prevent updates. The distributed app contains the shared Changan signing material, which can be extracted by anyone with the APK. Do not treat this key as confidential or as proof of publisher identity. Personal PKCS#12 files are read only when selected. The app release key is separate.
 
 ## Tools and privacy
 

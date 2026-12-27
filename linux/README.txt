@@ -1,4 +1,4 @@
-735 Connect   /   Linux x86-64   /   2.2.0 Beta 2
+735 Connect   /   Linux x86-64   /   2.2.0
 
 AZ  APK əlavə edin və faylın yanındakı Yoxla düyməsinə basın.
 EN  Add an APK and click Inspect next to the file.
@@ -12,7 +12,7 @@ RU  Распакуйте архив и запустите ./start.sh без sudo
 
 Linux Mint, Ubuntu, Kubuntu, Xubuntu, Debian, Kali
     sudo apt install adb
-    Or install the local package with sudo apt install ./changan735_2.2.0-2_amd64.deb
+    Or install the local package with sudo apt install ./changan735_2.2.0_amd64.deb
 Fedora
     sudo dnf install android-tools
 CachyOS / Arch

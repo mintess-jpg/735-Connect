@@ -1,6 +1,16 @@
 # 735 Connect
 
-### Android v0.6.0 Beta 2
+### 2.2.0
+
+- **EN** — Windows and Linux share the 735 dashboard, pixel vehicle artwork and APK queue. Use Ctrl+K to find a page. Settings adds OLED Black, custom #RRGGBB colors, offline demo metrics and appearance import from an older settings file. Import leaves credentials and installation preferences unchanged.
+- **AZ** — Windows və Linux-da 735 idarə paneli, piksel avtomobil təsvirləri və APK növbəsi var. Ctrl+K ilə bölmə axtarın. Ayarlardan OLED Black, #RRGGBB rəngi, oflayn demo göstəriciləri və köhnə görünüş ayarlarının idxalı mümkündür. Parol və quraşdırma seçimləri dəyişmir.
+- **RU** — В Windows и Linux доступны панель 735, пиксельные изображения автомобилей и очередь APK. Ctrl+K открывает поиск разделов. В настройках появились OLED Black, цвет #RRGGBB, демоданные без подключения и импорт оформления. Пароль и настройки установки сохраняются.
+
+- **EN** — Android joins the desktop release at 2.2.0. The USB password field is prefilled and editable. Changan APK v2 signing is selected by default. Change it under ☰ → Settings → APK signing. Your choice persists. Check the signer before confirming each installation. Changing signatures can prevent updates.
+- **AZ** — Android də 2.2.0 buraxılışına keçdi. USB parolu əvvəlcədən doldurulur və dəyişdirilə bilər. Standart seçim Changan APK v2 imzasıdır. ☰ → Ayarlar → APK imzası bölməsində seçim yadda saxlanır. Quraşdırmanı təsdiqləməzdən əvvəl imzanı yoxlayın. İmzanın dəyişməsi yeniləməyə mane ola bilər.
+- **RU** — Android переходит на общую версию 2.2.0. Поле пароля USB заполнено заранее и доступно для редактирования. По умолчанию выбрана подпись Changan APK v2. Выбор сохраняется в ☰ → Настройки → Подпись APK. Перед установкой проверьте подпись. Её смена может помешать обновлению.
+
+### Android · ☰
 
 - EN — Open ☰ for Dashboard, APK Installer, Tools, Terminal and Settings. Tools groups Wi-Fi, screenshots, device profiles and diagnostics. Settings includes language, accent, text size, vehicle model and updates. The launcher artwork is 19% smaller.
 - AZ — ☰ menyusundan idarə panelinə, APK quraşdırmaya, alətlərə, terminala və ayarlara keçin. Wi-Fi, ekran görüntüsü, cihaz profili və diaqnostika Alətlərdədir. Dil, rəng, şrift ölçüsü, model və yeniləmələr Ayarlardadır. İkonun daxilindəki işarə 19% kiçildilib.
@@ -18,11 +28,11 @@
 
 | Platform | Packages |
 |---|---|
-| Windows 10/11 | [Stable ZIP](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.0.0) · [735 Connect v2.2.0 Beta 2](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0-beta.2) |
-| Linux x86-64 | [Portable archive and DEB](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0-beta.2) · [Setup](linux/README.txt) |
-| Android 9+ phone with USB host | [735 Connect Mobile beta](https://github.com/mintess-jpg/735-Connect/releases/tag/v0.6.0-beta.2) |
+| Windows 10/11 | [735 Connect v2.2.0](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0) |
+| Linux x86-64 | [Portable archive and DEB](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0) · [Setup](linux/README.txt) |
+| Android 9+ phone with USB host | [735 Connect Mobile APK](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0) |
 
-Desktop v2.2.0 Beta 2 is available for Windows and Linux. For manual installation, extract the entire 735 Connect Windows ZIP and open `735 Connect.exe`. The legacy ZIP is for older updaters. Linux needs glibc, X11 or XWayland and system ADB.
+Desktop v2.2.0 is available for Windows and Linux. For manual installation, extract the entire 735 Connect Windows ZIP and open `735 Connect.exe`. The legacy ZIP is for older updaters. Linux needs glibc, X11 or XWayland and system ADB.
 
 ![735 Connect Windows preview with Qiyuan A05 pixel artwork](docs/windows.png)
 

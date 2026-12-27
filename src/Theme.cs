@@ -244,11 +244,22 @@ namespace ChanganApp
         }
         public static void Apply(string mode, string accent = "Mint")
         {
+            bool oled=mode=="oled";
+            Dark.Bg=oled?"#000000":"#121212";
+            Dark.Surface=oled?"#0B0B0B":"#1C1C1C";
+            Dark.Sunken=oled?"#000000":"#161616";
+            if(oled)mode=ModeDark;
             if (mode != ModeLight && mode != ModeDark && mode != ModeSystem)
                 mode = ModeSystem;
             var colors = Colors[Math.Max(0, Array.IndexOf(Accents, accent))];
             Tint(Dark, colors, 0);
             Tint(Light, colors, 4);
+            Dark.OnAccent="#1A1108"; Light.OnAccent="#FFFFFF";
+            if(System.Text.RegularExpressions.Regex.IsMatch(accent??"","^#[0-9a-fA-F]{6}$")){
+                var c=(System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(accent);
+                Dark.OnAccent=Light.OnAccent=c.R*299+c.G*587+c.B*114>145000?"#000000":"#FFFFFF";
+                Dark.Primary=Light.Primary=Dark.Accent=Light.Accent=Dark.BorderFocus=Light.BorderFocus=accent;
+            }
             Mode = mode;
             IsDark = mode == ModeDark || (mode == ModeSystem && SystemPrefersDark());
         }
