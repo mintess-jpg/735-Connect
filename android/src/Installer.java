@@ -27,7 +27,7 @@ final class Installer {
  Installer(Main host,LinearLayout root){
   m=host;
   LinearLayout panel=m.panel(root,false,true);
-  m.text(panel,Lang.t("APK  /  QURAŞDIRMA"),12,Main.MINT,m.mono);
+  m.glyph(m.text(panel,Lang.t("APK  /  QURAŞDIRMA"),12,Main.MINT,m.mono),1,Main.MINT);
   summary=m.text(panel,Lang.t("Telefondan bir APK seç"),14,Main.TEXT,m.regular);
   sign=new Spinner(m);
   ArrayAdapter<String> modes=new ArrayAdapter<>(m,android.R.layout.simple_spinner_item,new String[]{Lang.t("Orijinal imzanı saxla"),Lang.t("Changan açarı · APK v2"),Lang.t("Öz PKCS#12 açarım · APK v2")});
@@ -50,6 +50,7 @@ final class Installer {
   bar.setProgressTintList(android.content.res.ColorStateList.valueOf(Main.MINT));m.add(panel,bar,8,8);
   stage=m.text(panel,"",12,Main.MUTED,m.regular);
   apps=m.button(m.panel(panel,true,false),Lang.t("Avtomobildəki tətbiqlər"),false,this::list);
+  m.glyph(apps,6,Main.MINT);
   idle();
  }
  void idle(){bar.setVisibility(View.GONE);stage.setVisibility(View.GONE);}

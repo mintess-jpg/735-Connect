@@ -3,7 +3,7 @@
 <TargetFramework>net8.0</TargetFramework>
 <OutputType>Exe</OutputType>
 <AssemblyName>Changan735</AssemblyName>
-<RuntimeFrameworkVersion Condition="'$(RuntimeIdentifier)'=='linux-x64'">8.0.34</RuntimeFrameworkVersion><Version>2.2.0</Version>
+<RuntimeFrameworkVersion Condition="'$(RuntimeIdentifier)'=='linux-x64'">8.0.34</RuntimeFrameworkVersion><Version>2.2.1</Version>
 <EnableDefaultItems>false</EnableDefaultItems>
 <LangVersion>5</LangVersion>
 <RuntimeIdentifiers>linux-x64;win-x64</RuntimeIdentifiers>

@@ -1,5 +1,15 @@
 # 735 Connect
 
+### 2.2.1
+
+- **EN** — The desktop sidebar now shows USB status, device selection, Refresh, Check and Connect or Disconnect. Refresh respects a manual disconnect. APK Installer, Apps and Vehicle Tools use the full workspace. The terminal stays at the same height across all seven tabs.
+- **AZ** — Kompüterdə USB statusu, cihaz seçimi, Yenilə, Yoxla və Qoşul/Ayır sol menyudadır. Əl ilə ayrıldıqdan sonra siyahını yeniləmək cihazı yenidən qoşmur. APK quraşdırma, Tətbiqlər və Avto alətlər tam enə açılır. Terminalın hündürlüyü yeddi bölmədə eynidir.
+- **RU** — В боковой панели ПК доступны состояние USB, выбор устройства, обновление списка, проверка, подключение и отключение. После ручного отключения обновление списка не восстанавливает соединение. Установка APK, приложения и инструменты используют всю ширину. Высота терминала одинакова во всех семи разделах.
+
+- **EN** — Open ☰ or USB / ADB on Android to scan, connect, check the active session or disconnect. The phone supports one ADB device at a time.
+- **AZ** — Android-də USB cihazını axtarmaq, qoşulmaq, aktiv bağlantını yoxlamaq və ya ayırmaq üçün ☰ və ya USB / ADB düyməsini açın. Telefon eyni vaxtda bir ADB cihazını dəstəkləyir.
+- **RU** — На Android откройте ☰ или USB / ADB для поиска, подключения, проверки соединения и отключения. Телефон работает с одним устройством ADB одновременно.
+
 ### 2.2.0
 
 - **EN** — Windows and Linux share the 735 dashboard, pixel vehicle artwork and APK queue. Use Ctrl+K to find a page. Settings adds OLED Black, custom #RRGGBB colors, offline demo metrics and appearance import from an older settings file. Import leaves credentials and installation preferences unchanged.
@@ -28,11 +38,11 @@
 
 | Platform | Packages |
 |---|---|
-| Windows 10/11 | [735 Connect v2.2.0](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0) |
-| Linux x86-64 | [Portable archive and DEB](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0) · [Setup](linux/README.txt) |
-| Android 9+ phone with USB host | [735 Connect Mobile APK](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0) |
+| Windows 10/11 | [735 Connect v2.2.1](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.1) |
+| Linux x86-64 | [Portable archive and DEB](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.1) · [Setup](linux/README.txt) |
+| Android 9+ phone with USB host | [735 Connect Mobile APK](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.1) |
 
-Desktop v2.2.0 is available for Windows and Linux. For manual installation, extract the entire 735 Connect Windows ZIP and open `735 Connect.exe`. The legacy ZIP is for older updaters. Linux needs glibc, X11 or XWayland and system ADB.
+Desktop v2.2.1 is available for Windows and Linux. For manual installation, extract the entire 735 Connect Windows ZIP and open `735 Connect.exe`. The legacy ZIP is for older updaters. Linux needs glibc, X11 or XWayland and system ADB.
 
 ![735 Connect Windows preview with Qiyuan A05 pixel artwork](docs/windows.png)
 
