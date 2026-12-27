@@ -229,8 +229,8 @@ namespace ChanganApp
             _labelCache = AppCatalog.LoadLabelCache(_labelCachePath);
 
             Title = "735 Connect";
-            Width = 980;
-            Height = 720;
+            Width = 1120;
+            Height = Math.Min(800,SystemParameters.WorkArea.Height);
             MinWidth = 880;
             MinHeight = 640;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -278,7 +278,8 @@ namespace ChanganApp
             }
 
             BuildUi();
-            ApplyLocalization();   // already ends with StyleTypography()
+            ApplyLocalization();
+            SwitchTab(5);
             UpdateDiagnostics();
 
             Loaded += (s,e)=>StartIntro();
@@ -324,7 +325,7 @@ namespace ChanganApp
             _windowShell = outer;
 
             var mainGrid = new Grid();
-            mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(56) });  // 0. Titlebar
+            mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(68) });  // 0. Titlebar
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });     // 1. Device bar
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });     // 2. Navigation Tabs
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 3. Content Area
@@ -365,14 +366,13 @@ namespace ChanganApp
                     }
                     var tinted=BitmapSource.Create(width,height,96,96,PixelFormats.Bgra32,null,pixels,width*4);
                     tinted.Freeze();
-                    var logo=new Image{Width=36,Height=36,Margin=new Thickness(0,0,10,0),Source=tinted};
                     var icon=new TransformedBitmap(tinted,new ScaleTransform(64.0/width,64.0/height));
                     icon.Freeze();
                     Icon=icon;
-                    titleLeft.Children.Add(logo);
                 }
                 catch (IOException) { }
             }
+            titleLeft.Children.Add(new Border { Child=BrandMark(), Margin=new Thickness(0,0,12,0), VerticalAlignment=VerticalAlignment.Center });
             var titleTexts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             var titleRow = new StackPanel { Orientation = Orientation.Horizontal };
             _titleText = new TextBlock
@@ -402,7 +402,7 @@ namespace ChanganApp
             };
             titleRow.Children.Add(_titleText);
             titleRow.Children.Add(badgeBorder);
-            titleRow.Children.Add(new Border { Child=BrandMark(), Margin=new Thickness(18,0,0,0), BorderBrush=BrushHex("BorderStrong"), BorderThickness=new Thickness(1,0,0,0), Padding=new Thickness(16,0,0,0) });
+
             titleTexts.Children.Add(titleRow);
 
             _subtitleText = new TextBlock
@@ -412,7 +412,7 @@ namespace ChanganApp
                 Margin = new Thickness(0, 2, 0, 0),
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
-            titleTexts.Children.Add(_subtitleText);
+            _subtitleText.Visibility=Visibility.Collapsed;
             titleLeft.Children.Add(titleTexts);
             Grid.SetColumn(titleLeft, 0);
             tbGrid.Children.Add(titleLeft);
@@ -430,7 +430,7 @@ namespace ChanganApp
                 Content = MakeVectorPath(IconTheme, BrushHex("#94A3B8"), 15, 15)
             };
             _themeBtn.Click += (s, e) => { if (!_connecting) ToggleTheme(); };
-            winBtns.Children.Add(_themeBtn);
+            _headerLocale=DashLabel("",12,"TextSecondary",true);winBtns.Children.Add(_headerLocale); winBtns.Children.Add(_themeBtn);
             var minBtn = MakeWindowControlBtn(IconMinimize, "#94A3B8", "#1E2438");
             minBtn.Click += (s, e) => WindowState = WindowState.Minimized;
             var closeBtn = MakeWindowControlBtn(IconClose, "#EF4444", "#371B24");
@@ -494,7 +494,7 @@ namespace ChanganApp
             var tabBar = new Border
             {
                 Background = BrushHex("#0E101D"),
-                Padding = new Thickness(20, 10, 20, 8)
+                Padding = new Thickness(14,24,14,18), BorderBrush=BrushHex("Border"),BorderThickness=new Thickness(0,0,1,0)
             };
             var tabCapsule = new Border
             {
@@ -505,32 +505,32 @@ namespace ChanganApp
                 Padding = new Thickness(4),
                 HorizontalAlignment = HorizontalAlignment.Left
             };
-            var tabStack = new StackPanel { Orientation = Orientation.Horizontal };
+            var tabStack = new StackPanel(); _railTitle=DashLabel(T("Rail"),12,"TextSecondary",true);_railTitle.Margin=new Thickness(14,0,0,14);tabStack.Children.Add(_railTitle);
 
-            _tabBorders = new Border[5];
-            _tabTexts = new TextBlock[5];
-            _tabIcons = new WpfPath[5];
+            _tabBorders = new Border[7];
+            _tabTexts = new TextBlock[7];
+            _tabIcons = new WpfPath[7];
 
-            string[] tabIconGeoms = { IconInstall, IconSign, IconApps, IconTools, IconSettings };
-            for (int i = 0; i < 5; i++)
+            string[] tabIconGeoms = { IconInstall, IconSign, IconApps, IconTools, IconSettings, "M1,10 L12,1 23,10 21,10 21,23 14,23 14,15 10,15 10,23 3,23 3,10 Z", "M1,9 L4,2 20,2 23,9 23,11 1,11 Z M3,13 H21 V23 H16 V16 H11 V23 H3 Z" };
+            foreach (int i in new[]{5,0,6,1,2,3,4})
             {
                 int tabIdx = i;
                 var pill = new Border
                 {
                     Background = Brushes.Transparent,
                     BorderBrush = (i == 0) ? BrushHex("#60A5FA") : Brushes.Transparent,
-                    BorderThickness = new Thickness(0,0,0,3),
+                    BorderThickness = new Thickness(3,0,0,0),
                     CornerRadius = new CornerRadius(0),
-                    Padding = new Thickness(12, 9, 14, 10),
-                    Margin = new Thickness(0, 0, 4, 0),
+                    Padding = new Thickness(12, 0, 4, 0), Height=47,
+                    Margin = new Thickness(0, 0, 0, 3),
                     Cursor = Cursors.Hand,
                     Focusable = true,
                     FocusVisualStyle = MakeFocusRingStyle(),
-                    ToolTip = "Ctrl+" + (i + 1)
+                    ToolTip = i<5 ? "Ctrl+" + (i + 1) : null
                 };
-                var pillStack = new StackPanel { Orientation = Orientation.Horizontal };
+                var pillStack = new StackPanel { Orientation = Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center };
                 var icon = MakeVectorPath(tabIconGeoms[i], (i == 0) ? BrushHex("Accent") : BrushHex("#94A3B8"), 14, 14);
-                icon.Margin = new Thickness(0, 0, 8, 0);
+                icon.Margin = new Thickness(0, 0, 16, 0);
                 var text = new TextBlock
                 {
                     FontSize = Theme.Type.Body,
@@ -574,9 +574,11 @@ namespace ChanganApp
             }
             tabCapsule.Child = tabStack;
             tabCapsule.Background=BrushHex("Sunken"); tabCapsule.BorderThickness=new Thickness(0); tabCapsule.Padding=new Thickness(0);
-            tabBar.Child = tabCapsule;
-            Grid.SetRow(tabBar, 2);
-            mainGrid.Children.Add(tabBar);
+            var rail=new DockPanel();var foot=new DockPanel{};
+            var railBottom=new Border{Child=foot,BorderThickness=new Thickness(0,1,0,0),BorderBrush=BrushHex("Border"),Padding=new Thickness(10,14,0,0)};
+            DockPanel.SetDock(railBottom,Dock.Bottom);rail.Children.Add(railBottom);rail.Children.Add(tabCapsule);tabBar.Child=rail;
+            _railDevice=new StackPanel{Cursor=Cursors.Hand,ToolTip=T("Connect")};_railDevice.MouseLeftButtonUp+=delegate{ToggleUsb();};
+            var workspace=new DockPanel(); DockPanel.SetDock(tabBar,Dock.Left); workspace.Children.Add(tabBar); Grid.SetRow(workspace,3); mainGrid.Children.Add(workspace);
 
             // 4. Content Area
             var contentHost = new Grid { Margin = new Thickness(20, 8, 20, 8) };
@@ -597,7 +599,17 @@ namespace ChanganApp
             contentHost.Children.Add(_toolsPanel);
             contentHost.Children.Add(_settingsPanel);
             Grid.SetRow(contentHost, 3);
-            mainGrid.Children.Add(contentHost);
+            _homePage=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Visibility=Visibility.Collapsed};contentHost.Children.Add(_homePage);_pageHost=contentHost;workspace.Children.Add(contentHost);
+            Action resizeRail=delegate {
+                bool small=workspace.ActualWidth<1020;
+                tabBar.Width=small?78:218;tabCapsule.Width=small?49:189;
+                _railTitle.Visibility=_railDevice.Visibility=small?Visibility.Collapsed:Visibility.Visible;
+                for(int j=0;j<7;j++){
+                    _tabTexts[j].Visibility=small?Visibility.Collapsed:Visibility.Visible;
+                    _tabBorders[j].ToolTip=_tabTexts[j].Text+(j<5?"   Ctrl+"+(j+1):"");
+                }
+            };
+            workspace.Loaded+=delegate{resizeRail();};workspace.SizeChanged+=delegate{resizeRail();};
 
             // 5. Footer: Telegram channel link (bottom left)
             var footer = new Border
@@ -632,7 +644,7 @@ namespace ChanganApp
             footerGrid.Children.Add(signature);
             footer.Child = footerGrid;
             Grid.SetRow(footer, 4);
-            mainGrid.Children.Add(footer);
+            footerGrid.Children.Remove(_telegramBtn);DockPanel.SetDock(_telegramBtn,Dock.Right);foot.Children.Add(_telegramBtn);foot.Children.Add(_railDevice);
 
             outer.Child = mainGrid;
             Content = outer;
@@ -1799,25 +1811,26 @@ namespace ChanganApp
 
         private async void SwitchTab(int idx)
         {
-            MoveVehicleCard(idx);
+            if(idx!=0)_showUsb=false;MoveVehicleCard(idx);
             _currentTabIndex = idx;
-            for (int i = 0; i < 5; i++)
+            ShowOverview();
+            for (int i = 0; i < 7; i++)
             {
                 bool active = (i == idx);
-                _tabBorders[i].Background = Brushes.Transparent;
+                _tabBorders[i].Background = active?BrushHex("AccentSoft"):Brushes.Transparent;
                 _tabBorders[i].BorderBrush = active ? BrushHex("#60A5FA") : Brushes.Transparent;
                 _tabTexts[i].Foreground = active ? BrushHex("Accent") : BrushHex("#94A3B8");
                 _tabIcons[i].Fill = active ? BrushHex("Accent") : BrushHex("#94A3B8");
             }
 
             UIElement target = null;
-            if (idx == 0) target = _installPanel;
+            if(idx==5)target=_homePage;else if (idx == 0 || idx==6) target = _installPanel;
             else if (idx == 1) target = _signerPanel;
             else if (idx == 2) target = _appsPanel;
             else if (idx == 3) target = _toolsPanel;
             else if (idx == 4) target = _settingsPanel;
 
-            _installPanel.Visibility = (idx == 0) ? Visibility.Visible : Visibility.Collapsed;
+            _installPanel.Visibility = (idx == 0 || idx==6) ? Visibility.Visible : Visibility.Collapsed;
             _signerPanel.Visibility = (idx == 1) ? Visibility.Visible : Visibility.Collapsed;
             _appsPanel.Visibility = (idx == 2) ? Visibility.Visible : Visibility.Collapsed;
             _toolsPanel.Visibility = (idx == 3) ? Visibility.Visible : Visibility.Collapsed;
@@ -1877,10 +1890,11 @@ namespace ChanganApp
         private void ApplyLocalization()
         {
             Title = T("AppTitle");
-            _titleText.Text = T("AppTitle");
+            _titleText.Text = T("HeaderName");
             _subtitleText.Text = T("AppSubtitle");
-            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3)+" β1";
+            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3)+" β2";
 
+            _headerLocale.Text="USB    /    "+_settings.Language.ToUpperInvariant()+"      "; _railTitle.Text=T("Rail");_tabTexts[5].Text=T("Overview"); _tabTexts[6].Text=T("Market");
             _tabTexts[0].Text = T("TabInstall");
             _tabTexts[1].Text = T("TabSigner");
             _tabTexts[2].Text = T("TabApps");
@@ -2162,7 +2176,7 @@ namespace ChanganApp
             }
 
             // Enforce the integer scale on every surface built so far (whole tree walk).
-            NormalizeTypography(_windowShell);
+            NormalizeTypography(_windowShell);_titleText.FontSize=20;foreach(var label in _tabTexts){label.FontSize=14;label.FontWeight=FontWeights.Normal;}
         }
 
         /// <summary>
@@ -2488,7 +2502,7 @@ namespace ChanganApp
 
             _statusDot.Fill = BrushHex("#10B981");
             _statusAura.Fill = BrushHex("#10B981");
-            _reportedModel = model;
+            _androidRelease=ver; _reportedModel = model;
             if (DetectModel(model) < 0)
             {
                 var identifiers = await Task.Run(() => RunAdb(
@@ -2614,6 +2628,7 @@ namespace ChanganApp
 
         private void UpdateInstallButton()
         {
+            ShowOverview();
             _installBtn.IsEnabled = !_isInstalling && !_connecting && _selectedApkPaths.Count > 0 && !string.IsNullOrEmpty(_selectedSerial);
         }
 

@@ -28,7 +28,7 @@ namespace ChanganApp
 
         public AppSettings()
         {
-            Language = "az";
+            string locale=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName; Language = locale=="az"||locale=="ru"?locale:"en";
             Theme = "system";
             SigningMode = InstallSigningMode.AskEveryTime;
             AutoOpenSignedFolder = true;

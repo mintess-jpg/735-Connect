@@ -13,10 +13,11 @@ final class Controls {
  static final int SHOT=738,LOG=739,EXPORT=740;
  Controls(Main host){m=host;i=m.installer;}
  String T(String s){return Lang.t(s);}
- void menu(){
-  String[] lines={"Wi-Fi",T("Android ayarları"),T("Ekran görüntüsü"),T("Cihaz profili"),T("Diaqnostika"),T("Model"),T("Dil"),T("Rəng"),T("Şrift"),T("Kataloq"),T("Yeniləmələr")};
-  new AlertDialog.Builder(m).setTitle("735 Connect").setItems(lines,(d,n)->{
-   if(n<4&&m.bridge==null){m.log(T("Əvvəl qoşul"));return;}
+ String[] labels(){
+  return new String[]{"Wi-Fi",T("Android ayarları"),T("Ekran görüntüsü"),T("Cihaz profili"),T("Diaqnostika"),T("Model"),T("Dil"),T("Rəng"),T("Şrift"),T("Kataloq"),T("Yeniləmələr")};
+ }
+ void action(int n){
+   if(n<4&&m.bridge==null){Toast.makeText(m,T("Əvvəl qoşul"),0).show();return;}
    switch(n){
     case 0:run("am start -a android.net.wifi.PICK_WIFI_NETWORK",null,null);break;
     case 1:run("am start -a android.settings.SETTINGS",null,null);break;
@@ -30,10 +31,10 @@ final class Controls {
     case 9:Updates.catalog(m);break;
     case 10:Updates.menu(m);break;
    }
-  }).show();
+
  }
  void select(String key,String[] values){
-  new AlertDialog.Builder(m).setTitle("735 Connect").setSingleChoiceItems(values,m.pref.getInt(key,0),(d,n)->{
+  new AlertDialog.Builder(m).setTitle("735 Connect").setSingleChoiceItems(values,m.pref.getInt(key,key.equals("lang")?Lang.lang:0),(d,n)->{
    d.dismiss();
    if(key.equals("model")){
     m.pref.edit().putInt(key,n).putString("modelName",values[n]).apply();m.sketch(m.detected);return;
@@ -53,7 +54,7 @@ final class Controls {
   if(id!=EXPORT&&id!=LOG)return;
   if(id==EXPORT&&i.apk==null)return;
   // Export only allowlisted diagnostics, never the terminal or USB identifiers.
-  String report="735 Connect 0.6.0-beta\nPhone API "+android.os.Build.VERSION.SDK_INT+
+  String report="735 Connect 0.6.0-beta.2\nPhone API "+android.os.Build.VERSION.SDK_INT+
    "\nUSB devices "+m.manager.getDeviceList().size()+"\nADB "+(m.bridge!=null)+"\nHead unit API "+i.api+"\nQueue "+i.queue.size();
   int token=i.begin(T("İxrac"));
   m.worker.execute(()->{

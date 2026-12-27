@@ -18,9 +18,23 @@ namespace ChanganApp
         public string Abis { get; private set; }
         public bool PrimaryOnly { get; private set; }
         public long? RamKiB { get; private set; }
+        public long? TotalKiB { get; private set; }
         public long? FreeKiB { get; private set; }
         public string Resolution { get; private set; }
         public int? Dpi { get; private set; }
+
+        public static string[] Metrics(DeviceProfile p)
+        {
+            return new[]{
+                p!=null && p.FreeKiB.HasValue?(p.FreeKiB.Value/1048576.0).ToString("0.0")+" GiB":"—",
+                p!=null && p.RamKiB.HasValue?(p.RamKiB.Value/1048576.0).ToString("0.0")+" GiB":"—",
+                p==null || String.IsNullOrEmpty(p.Resolution)?"—":p.Resolution};
+        }
+
+        public static readonly string[,] CatalogLinks={
+            {"LocalSend","https://localsend.org/"},
+            {"NewPipe","https://newpipe.net/"},
+            {"VLC","https://www.videolan.org/vlc/download-android.html"}};
 
         static string Capture(string text, string pattern)
         {
@@ -55,6 +69,7 @@ namespace ChanganApp
                 profile.PrimaryOnly = profile.Abis != null;
             }
             profile.RamKiB = Positive(Capture(text, @"^MemTotal:[ \t]+(\d+)[ \t]+kB"));
+            profile.TotalKiB = Positive(Capture(text, @"^\S+[ \t]+(\d+)[ \t]+\d+[ \t]+\d+[ \t]+\d+%[ \t]+/data/?[ \t]*$"));
             profile.FreeKiB = Positive(Capture(text, @"^\S+[ \t]+\d+[ \t]+\d+[ \t]+(\d+)[ \t]+\d+%[ \t]+/data/?[ \t]*$"));
             if (Capture(text, @"^\S+[ \t]+\d+[ \t]+\d+[ \t]+(0)[ \t]+\d+%[ \t]+/data/?[ \t]*$") != null) profile.FreeKiB = 0;
             profile.Resolution = Capture(text, @"^Override size: (\d+x\d+)") ?? Capture(text, @"^Physical size: (\d+x\d+)");

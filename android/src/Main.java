@@ -12,12 +12,12 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class Main extends Activity {
- static final int BG=0xff0d0c0a,CARD=0xff171510,TEXT=0xfff6f4ed,MUTED=0xffbcb6aa,EDGE=0xff36322a;
+ static final int BG=0xff121212,CARD=0xff1c1c1c,TEXT=0xfff5f5f5,MUTED=0xffbcbcbc,EDGE=0xff343434;
  static final String PERM="az.mintess.connect735.USB";
  static int MINT;
  SharedPreferences pref;
  Controls controls;Button menu;String detected="";String automatic="";
- Installer installer;
+ Installer installer;TextView queueCount;
  protected void onActivityResult(int request,int code,Intent intent){
   super.onActivityResult(request,code,intent);
   if(code==RESULT_OK&&intent!=null){
@@ -32,7 +32,7 @@ public class Main extends Activity {
  TextView status,model,details,terminal; EditText pass,command; ImageView art;
  ScrollView logs; Button connect,send,scan; Typeface bold,mono,regular;
  int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
- GradientDrawable box(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(4));d.setStroke(dp(1),c==MINT?MINT:EDGE);return d;}
+ GradientDrawable box(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(14));d.setStroke(dp(1),c==MINT?MINT:EDGE);return d;}
  LinearLayout panel(LinearLayout parent,boolean row,boolean card){
   LinearLayout p=new LinearLayout(this);p.setOrientation(row?0:1);p.setGravity(Gravity.CENTER_VERTICAL);
   if(card){p.setPadding(dp(14),dp(12),dp(14),dp(12));p.setBackground(box(CARD));}
@@ -63,7 +63,7 @@ public class Main extends Activity {
   terminal.setText(s.substring(Math.max(0,s.length()-6000)).trim());logs.post(()->logs.fullScroll(View.FOCUS_DOWN));
  }
  void state(String s,boolean busy){
-  menu.setEnabled(!busy);status.setText(s);scan.setEnabled(!busy);scan.setAlpha(busy?.45f:1);
+  for(Button b:options)b.setEnabled(!busy);status.setText(s);scan.setEnabled(!busy);scan.setAlpha(busy?.45f:1);
   connect.setText(busy||bridge!=null?Lang.t("Ayır"):Lang.t("Qoşul"));connect.setEnabled(selected!=null);
   connect.setAlpha(selected==null?.5f:1);send.setEnabled(!busy&&bridge!=null);send.setAlpha(send.isEnabled()?1:.4f);installer.update(busy);
  }
@@ -77,32 +77,93 @@ public class Main extends Activity {
   if(manual>0)idx=manual-1;
   model.setText(manual>0?pref.getString("modelName",""):automatic);
   art.setVisibility(idx<0&&!name.isEmpty()?View.GONE:View.VISIBLE);
-  try(InputStream f=getAssets().open("trace"+Math.max(idx,0)+".png")){art.setImageBitmap(BitmapFactory.decodeStream(f));}catch(IOException ignored){}
+  try(InputStream f=getAssets().open("trace"+Math.max(idx,0)+".png")){Bitmap raw=BitmapFactory.decodeStream(f);
+   Bitmap pixels=Bitmap.createScaledBitmap(raw,144,Math.max(1,144*raw.getHeight()/raw.getWidth()),true);
+   android.graphics.drawable.BitmapDrawable image=new android.graphics.drawable.BitmapDrawable(getResources(),pixels);
+   image.setFilterBitmap(false);art.setImageDrawable(image);}catch(IOException ignored){}
+ }
+ ScrollView page;
+ TextView home;
+ int section;
+ View[][] sections;
+ ArrayList<Button> options=new ArrayList<>();
+ String[] titles(){
+  int l=Lang.lang;
+  return new String[]{Lang.t("İdarə paneli"),Lang.t("APK quraşdır"),
+   l==0?"Alətlər":l==1?"Tools":"Инструменты",l==0?"Terminal":l==1?"Terminal":"Терминал",
+   l==0?"Ayarlar":l==1?"Settings":"Настройки"};
+ }
+ void open(int index){
+  section=index;
+  home.setText(titles()[index]);
+  for(int i=0;i<sections.length;i++)
+   for(View v:sections[i])v.setVisibility(i==index?View.VISIBLE:View.GONE);
+  sections[3][0].setVisibility(index>=1&&index<=3?View.VISIBLE:View.GONE);
+  page.post(()->page.scrollTo(0,0));
+ }
+ @Override public void onBackPressed(){if(section!=0)open(0);else super.onBackPressed();}
+ void drawer(){
+  Dialog dialog=new Dialog(this);
+  dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+  ScrollView scroll=new ScrollView(this);
+  LinearLayout list=panel(null,false,false);scroll.addView(list);
+  list.setPadding(dp(18),dp(32),dp(18),dp(24));
+  ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.mark);
+  mark.setScaleType(ImageView.ScaleType.FIT_START);add(list,mark,32,0);
+  text(list,"Connect   /   0.6.0 β2",13,MUTED,mono);
+  String[] items=titles();
+  String[] symbols={"▦","↓","◇",">_","⚙"};
+  for(int i=0;i<items.length;i++){
+   final int target=i;
+   LinearLayout row=panel(list,true,false);
+   Button b=button(row,symbols[i]+"     "+items[i],i==section,()->{dialog.dismiss();open(target);});
+   b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(16),dp(16),dp(12),dp(16));
+  }
+  text(list,status.getText().toString(),12,MINT,mono);
+  dialog.setContentView(scroll);
+  Window w=dialog.getWindow();w.setGravity(Gravity.LEFT);
+  w.setBackgroundDrawable(new ColorDrawable(CARD));
+  w.setLayout(Math.min(dp(310),getResources().getDisplayMetrics().widthPixels*85/100),-1);
+  dialog.setCanceledOnTouchOutside(true);dialog.show();
+  scroll.setTranslationX(-dp(310));scroll.animate().translationX(0).setDuration(180).start();
  }
  public void onCreate(Bundle bundle){
   super.onCreate(bundle);
-  pref=getSharedPreferences("mobile",0);Lang.lang=pref.getInt("lang",0);
+  pref=getSharedPreferences("mobile",0);String locale=Locale.getDefault().getLanguage();Lang.lang=pref.getInt("lang",locale.equals("az")?0:locale.equals("ru")?2:1);
   MINT=new int[]{0xff65e6be,0xffffbf60,0xffff937a,0xff93daf3}[pref.getInt("accent",0)];
   manager=(UsbManager)getSystemService(USB_SERVICE);
   regular=Typeface.createFromAsset(getAssets(),"Geist-Regular.ttf");bold=Typeface.createFromAsset(getAssets(),"Geist-Bold.ttf");mono=Typeface.createFromAsset(getAssets(),"GeistMono-Regular.ttf");
-  ScrollView page=new ScrollView(this);page.setBackgroundColor(BG);page.setFillViewport(true);
-  page.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
+  page=new ScrollView(this);page.setBackgroundColor(BG);page.setFillViewport(true);
+  LinearLayout shell=panel(null,false,false);shell.setBackgroundColor(BG);shell.setGravity(Gravity.TOP);shell.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
   LinearLayout root=panel(null,false,false);root.setGravity(Gravity.TOP);root.setPadding(dp(16),dp(8),dp(16),dp(20));page.addView(root);
-  LinearLayout header=panel(root,true,false);ImageView logo=new ImageView(this);
+  LinearLayout header=panel(shell,true,false);header.setPadding(dp(12),0,dp(12),dp(6));
+  menu=button(header,"☰",false,this::drawer);menu.setContentDescription(Lang.t("Alətlər və ayarlar"));
+  menu.setLayoutParams(new LinearLayout.LayoutParams(dp(46),dp(46)));menu.setTextSize(21);
+  shell.addView(page,new LinearLayout.LayoutParams(-1,0,1));ImageView logo=new ImageView(this);
   logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-  logo.setImageResource(R.drawable.mark);logo.setContentDescription("735");slot(header,logo,83,40);
-  TextView title=text(null,"Connect",22,TEXT,bold);title.setGravity(Gravity.CENTER_VERTICAL);slot(header,title,0,40);
-  TextView tag=text(null,"β  0.6.0",12,MINT,mono);tag.setGravity(Gravity.CENTER);slot(header,tag,78,40);
-  menu=button(panel(root,true,false),Lang.t("Alətlər və ayarlar"),false,()->controls.menu());
+  logo.setImageResource(R.drawable.mark);logo.setContentDescription("735");slot(header,logo,64,40);
+  TextView title=text(null,"Connect",18,TEXT,bold);title.setGravity(Gravity.CENTER_VERTICAL);slot(header,title,0,40);
+  TextView tag=text(null,"0.6.0 β2",12,MINT,mono);tag.setGravity(Gravity.CENTER);slot(header,tag,78,40);
+  LinearLayout nav=panel(root,true,false);
+  home=text(null,Lang.t("İdarə paneli"),22,TEXT,bold);slot(nav,home,0,48);home.getLayoutParams().height=-2;
   LinearLayout car=panel(root,false,true);
   status=text(car,"USB  /  ADB",12,MINT,mono);
-  art=new ImageView(this);art.setColorFilter(MINT,PorterDuff.Mode.SRC_IN);add(car,art,122,2);
-  model=text(car,"",19,TEXT,bold);details=text(car,"",13,MUTED,regular);
-  pass=input(Lang.t("ADB parolu · tələb olunarsa"),true);add(car,pass,45,12);
-  LinearLayout controls=panel(car,true,false);
+  model=text(car,"",26,TEXT,bold);details=text(car,"",13,MUTED,regular);
+  art=new ImageView(this);art.setColorFilter(MINT,PorterDuff.Mode.SRC_IN);add(car,art,144,6);
+  LinearLayout quick=panel(car,true,false);
+  LinearLayout usb=panel(root,false,true);
+  text(usb,"USB  /  ADB",12,MUTED,mono);
+  pass=input(Lang.t("ADB parolu · tələb olunarsa"),true);add(usb,pass,45,8);
+  LinearLayout controls=panel(usb,true,false);
   scan=button(controls,Lang.t("Axtar"),false,this::scan);
   connect=button(controls,Lang.t("Qoşul"),true,()->{if(bridge!=null||!scan.isEnabled()){reset();state(Lang.t("USB  /  Ayrıldı"),false);}else permission();});
-  installer=new Installer(this,root);this.controls=new Controls(this);
+  LinearLayout queue=panel(root,true,true);
+  queueCount=text(null,"APK",16,TEXT,bold);slot(queue,queueCount,0,48);queueCount.getLayoutParams().height=-2;
+  LinearLayout work=panel(root,false,false);
+  installer=new Installer(this,work);this.controls=new Controls(this);
+  button(quick,Lang.t("APK quraşdır"),true,()->open(1));
+  button(quick,Lang.t("Mağaza")+"  ↗",false,()->Updates.catalog(this));
+  button(queue,Lang.t("Növbə")+"  →",false,()->open(1));
   getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
   LinearLayout console=panel(root,false,true);text(console,Lang.t("ADB  /  TERMİNAL"),12,MINT,mono);
   logs=new ScrollView(this);logs.setBackground(box(BG));terminal=text(null,"",12,TEXT,mono);terminal.setTextIsSelectable(true);
@@ -116,7 +177,18 @@ public class Main extends Activity {
   });
   LinearLayout actions=panel(console,true,false);button(actions,Lang.t("Kopyala"),false,()->{
    ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("735",terminal.getText()));Toast.makeText(this,Lang.t("Jurnal kopyalandı"),0).show();});
-  send=button(actions,Lang.t("Göndər"),true,()->execute(false));setContentView(page);
+  send=button(actions,Lang.t("Göndər"),true,()->execute(false));
+  LinearLayout tools=panel(root,false,true),settings=panel(root,false,true);
+  root.removeView(console);root.addView(console);
+  String[] labels=this.controls.labels();
+  for(int i=0;i<labels.length;i++){
+   final int index=i;
+   LinearLayout row=panel(i<5?tools:settings,true,false);
+   Button b=button(row,labels[i]+"    ›",false,()->this.controls.action(index));
+   b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(16),dp(13),dp(14),dp(13));options.add(b);
+  }
+  sections=new View[][]{{car,usb,queue},{work},{tools},{console},{settings}};
+  setContentView(shell);open(0);
   if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,new IntentFilter(PERM),RECEIVER_NOT_EXPORTED);else registerReceiver(receiver,new IntentFilter(PERM));
   IntentFilter filter=new IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED);filter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
   if(Build.VERSION.SDK_INT>=33)registerReceiver(events,filter,RECEIVER_NOT_EXPORTED);else registerReceiver(events,filter);

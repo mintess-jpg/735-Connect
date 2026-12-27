@@ -92,6 +92,7 @@ final class Installer {
  void show(Item item){
   current=item;apk=item==null?null:item.file;info=item==null?null:item.pi;
   summary.setText(item==null?T("Telefondan bir APK seç"):item.description);
+  m.queueCount.setText("APK  ·  "+queue.size());
   jobs.setText(T("Növbə")+" · "+queue.size());
   update(!m.scan.isEnabled());
  }
