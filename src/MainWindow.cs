@@ -68,7 +68,8 @@ namespace ChanganApp
         private int _currentTabIndex = 0;
 
         // Header controls
-        private TextBlock _titleText;
+        private TextBlock _titleText,_systemCaption,_pageHeading;
+        private Button _searchShortcut;
         private TextBlock _subtitleText;
         private TextBlock _badgeText;
         private Border _telegramBtn;
@@ -134,7 +135,7 @@ namespace ChanganApp
         private Border _fileSelectedCard;
         private TextBlock _selectedFileName;
         private TextBlock _selectedFileSize;
-        
+
         private Button _clearFilesBtn;
         private CheckBox _optGrantPerms;
         private CheckBox _optReinstall;
@@ -229,8 +230,8 @@ namespace ChanganApp
             _labelCache = AppCatalog.LoadLabelCache(_labelCachePath);
 
             Title = "735 Connect";
-            Width = 1120;
-            Height = Math.Min(800,SystemParameters.WorkArea.Height);
+            Width = Math.Min(1330,SystemParameters.WorkArea.Width);
+            Height = Math.Min(888,SystemParameters.WorkArea.Height);
             MinWidth = 880;
             MinHeight = 640;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -325,7 +326,7 @@ namespace ChanganApp
             _windowShell = outer;
 
             var mainGrid = new Grid();
-            mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(68) });  // 0. Titlebar
+            mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(72) });  // 0. Titlebar
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });     // 1. Device bar
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });     // 2. Navigation Tabs
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 3. Content Area
@@ -401,7 +402,8 @@ namespace ChanganApp
                 Child = _badgeText
             };
             titleRow.Children.Add(_titleText);
-            titleRow.Children.Add(badgeBorder);
+            badgeBorder.Background=Brushes.Transparent;badgeBorder.BorderThickness=new Thickness(0);
+            _badgeText.Foreground=BrushHex("TextSecondary");titleRow.Children.Add(badgeBorder);
 
             titleTexts.Children.Add(titleRow);
 
@@ -430,6 +432,8 @@ namespace ChanganApp
                 Content = MakeVectorPath(IconTheme, BrushHex("#94A3B8"), 15, 15)
             };
             _themeBtn.Click += (s, e) => { if (!_connecting) ToggleTheme(); };
+            var search=_searchShortcut=MakeSecondaryButton("",14,6);
+            search.Margin=new Thickness(0,0,22,0);search.Click+=delegate{QuickFind();};winBtns.Children.Add(search);
             _headerLocale=DashLabel("",12,"TextSecondary",true);winBtns.Children.Add(_headerLocale); winBtns.Children.Add(_themeBtn);
             var minBtn = MakeWindowControlBtn(IconMinimize, "#94A3B8", "#1E2438");
             minBtn.Click += (s, e) => WindowState = WindowState.Minimized;
@@ -451,19 +455,19 @@ namespace ChanganApp
                 VerticalContentAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0)
             };
-            _deviceCombo.SelectionChanged += (s,e) => { if (!_connecting && !_isInstalling && _deviceCombo.SelectedItem != null) { _selectedSerial = null; _profile = null; UpdateCar(); _statusText.Text = T("ConnectHint"); _deviceInfoText.Text = ""; _statusDot.Fill = _statusAura.Fill = BrushHex("#EF4444"); UpdateInstallButton(); } };
+            _deviceCombo.SelectionChanged += delegate{if(!_connecting&&!_isInstalling)DisconnectDevice();};
             Grid.SetColumn(_deviceCombo, 0);
 
             _refreshBtn = MakeIconButton(IconRefresh, "", 12, 6);
             _refreshBtn.MinHeight = Theme.Layout.ControlHeight;
             _refreshBtn.Margin = new Thickness(0, 0, 8, 0);
-            _refreshBtn.Click += async (s, e) => await RefreshDevicesAsync();
-            Grid.SetColumn(_refreshBtn, 1);
+            _refreshBtn.Click += async (s, e) => await RefreshListAsync(false);
+            Grid.SetColumn(_refreshBtn, 0);
 
             _connectBtn = MakePrimaryIconButton(IconLink, "", 14, 6);
             _connectBtn.MinHeight = Theme.Layout.ControlHeight;
             _connectBtn.Margin = new Thickness(0, 0, 16, 0);
-            _connectBtn.Click += async (s, e) => await ConnectSelectedDeviceAsync();
+            _connectBtn.Click += async (s,e)=>{if(_selectedSerial==null)await ConnectSelectedDeviceAsync();else DisconnectDevice();};
             Grid.SetColumn(_connectBtn, 2);
 
             var statusStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -501,7 +505,7 @@ namespace ChanganApp
                 Background = BrushHex("#141728"),
                 BorderBrush = BrushHex("#222842"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(3),
+                CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(4),
                 HorizontalAlignment = HorizontalAlignment.Left
             };
@@ -511,16 +515,20 @@ namespace ChanganApp
             _tabTexts = new TextBlock[7];
             _tabIcons = new WpfPath[7];
 
-            string[] tabIconGeoms = { IconInstall, IconSign, IconApps, IconTools, IconSettings, "M1,10 L12,1 23,10 21,10 21,23 14,23 14,15 10,15 10,23 3,23 3,10 Z", "M1,9 L4,2 20,2 23,9 23,11 1,11 Z M3,13 H21 V23 H16 V16 H11 V23 H3 Z" };
+            string[] tabIconGeoms = DeviceProfile.LineIcons;
             foreach (int i in new[]{5,0,6,1,2,3,4})
             {
+                if(i==3){
+                    var sys=_systemCaption=DashLabel("",12,"TextSecondary",true);
+                    sys.Margin=new Thickness(14,18,0,12);sys.SetBinding(VisibilityProperty,new System.Windows.Data.Binding("Visibility"){Source=_railTitle});tabStack.Children.Add(sys);
+                }
                 int tabIdx = i;
                 var pill = new Border
                 {
                     Background = Brushes.Transparent,
                     BorderBrush = (i == 0) ? BrushHex("#60A5FA") : Brushes.Transparent,
-                    BorderThickness = new Thickness(3,0,0,0),
-                    CornerRadius = new CornerRadius(0),
+                    BorderThickness = new Thickness(0),
+                    CornerRadius = new CornerRadius(10),
                     Padding = new Thickness(12, 0, 4, 0), Height=47,
                     Margin = new Thickness(0, 0, 0, 3),
                     Cursor = Cursors.Hand,
@@ -530,7 +538,7 @@ namespace ChanganApp
                 };
                 var pillStack = new StackPanel { Orientation = Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center };
                 var icon = MakeVectorPath(tabIconGeoms[i], (i == 0) ? BrushHex("Accent") : BrushHex("#94A3B8"), 14, 14);
-                icon.Margin = new Thickness(0, 0, 16, 0);
+                icon.Width=icon.Height=17;icon.Fill=null;icon.StrokeThickness=1.55;icon.StrokeLineJoin=PenLineJoin.Round;icon.Margin = new Thickness(0, 0, 15, 0);
                 var text = new TextBlock
                 {
                     FontSize = Theme.Type.Body,
@@ -576,16 +584,17 @@ namespace ChanganApp
             tabCapsule.Background=BrushHex("Sunken"); tabCapsule.BorderThickness=new Thickness(0); tabCapsule.Padding=new Thickness(0);
             var rail=new DockPanel();var foot=new DockPanel{};
             var railBottom=new Border{Child=foot,BorderThickness=new Thickness(0,1,0,0),BorderBrush=BrushHex("Border"),Padding=new Thickness(10,14,0,0)};
-            DockPanel.SetDock(railBottom,Dock.Bottom);rail.Children.Add(railBottom);rail.Children.Add(tabCapsule);tabBar.Child=rail;
-            _railDevice=new StackPanel{Cursor=Cursors.Hand,ToolTip=T("Connect")};_railDevice.MouseLeftButtonUp+=delegate{ToggleUsb();};
+            DockPanel.SetDock(railBottom,Dock.Bottom);rail.Children.Add(railBottom);rail.Children.Add(new ScrollViewer{Content=tabCapsule,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled});tabBar.Child=rail;
+            _railDevice=new StackPanel();
+            DockPanel.SetDock(_railDevice,Dock.Bottom);rail.Children.Insert(1,_railDevice);
             var workspace=new DockPanel(); DockPanel.SetDock(tabBar,Dock.Left); workspace.Children.Add(tabBar); Grid.SetRow(workspace,3); mainGrid.Children.Add(workspace);
 
             // 4. Content Area
             var contentHost = new Grid { Margin = new Thickness(20, 8, 20, 8) };
             _installPanel = BuildInstallPanel();
             _signerPanel = BuildSignerPanel();
-            _appsPanel = DeviceLayout(BuildAppsPanel());
-            _toolsPanel = DeviceLayout(BuildToolsPanel());
+            _appsPanel = BuildAppsPanel();
+            _toolsPanel = BuildToolsPanel();
             _settingsPanel = BuildSettingsPanel();
 
             _signerPanel.Visibility = Visibility.Collapsed;
@@ -593,23 +602,36 @@ namespace ChanganApp
             _toolsPanel.Visibility = Visibility.Collapsed;
             _settingsPanel.Visibility = Visibility.Collapsed;
 
+            _pageHeading=DashLabel("",27);
+            _pageHeading.VerticalAlignment=VerticalAlignment.Top;
+            contentHost.Children.Add(_pageHeading);
             contentHost.Children.Add(_installPanel);
             contentHost.Children.Add(_signerPanel);
             contentHost.Children.Add(_appsPanel);
             contentHost.Children.Add(_toolsPanel);
             contentHost.Children.Add(_settingsPanel);
             Grid.SetRow(contentHost, 3);
-            _homePage=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Visibility=Visibility.Collapsed};contentHost.Children.Add(_homePage);_pageHost=contentHost;workspace.Children.Add(contentHost);
+            _homePage=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Visibility=Visibility.Collapsed};contentHost.Children.Add(_homePage);_pageHost=contentHost;var pages=new DockPanel();
+            _terminalHost=new Grid{Height=124,Margin=new Thickness(Width>=1240?36:20,0,Width>=1240?36:20,12)};
+            ScrollViewer statusScroll;
+            _statusBox=MakeTerminalBox(out _logTitle,out _copyStatus,out statusScroll,out _pageLog);
+            _copyStatus.Click+=delegate{CopyToClipboard(_pageLog.Text,_copyStatus);};
+            _terminalHost.Children.Add(_installBox);_terminalHost.Children.Add(_signerBox);_terminalHost.Children.Add(_statusBox);
+            DockPanel.SetDock(_terminalHost,Dock.Bottom);pages.Children.Add(_terminalHost);
+            pages.Children.Add(contentHost);workspace.Children.Add(pages);
             Action resizeRail=delegate {
-                bool small=workspace.ActualWidth<1020;
-                tabBar.Width=small?78:218;tabCapsule.Width=small?49:189;
-                _railTitle.Visibility=_railDevice.Visibility=small?Visibility.Collapsed:Visibility.Visible;
+                tabBar.Width=workspace.ActualWidth>=1240?242:218;tabCapsule.Width=tabBar.Width-29;
                 for(int j=0;j<7;j++){
-                    _tabTexts[j].Visibility=small?Visibility.Collapsed:Visibility.Visible;
                     _tabBorders[j].ToolTip=_tabTexts[j].Text+(j<5?"   Ctrl+"+(j+1):"");
                 }
             };
-            workspace.Loaded+=delegate{resizeRail();};workspace.SizeChanged+=delegate{resizeRail();};
+            workspace.Loaded+=delegate{resizeRail();};
+            workspace.SizeChanged+=(sender,args)=>{
+                resizeRail();
+                bool wasLarge=args.PreviousSize.Width>=1240 && args.PreviousSize.Height>=778;
+                bool isLarge=args.NewSize.Width>=1240 && args.NewSize.Height>=778;
+                if(wasLarge!=isLarge || (args.PreviousSize.Height>=718)!=(args.NewSize.Height>=718))ShowOverview();
+            };
 
             // 5. Footer: Telegram channel link (bottom left)
             var footer = new Border
@@ -644,7 +666,7 @@ namespace ChanganApp
             footerGrid.Children.Add(signature);
             footer.Child = footerGrid;
             Grid.SetRow(footer, 4);
-            footerGrid.Children.Remove(_telegramBtn);DockPanel.SetDock(_telegramBtn,Dock.Right);foot.Children.Add(_telegramBtn);foot.Children.Add(_railDevice);
+            footerGrid.Children.Remove(_telegramBtn);DockPanel.SetDock(_telegramBtn,Dock.Right);foot.Children.Add(_telegramBtn);foot.Children.Add(DashLabel("USB  /  ADB",12,"TextSecondary",true));
 
             outer.Child = mainGrid;
             Content = outer;
@@ -717,7 +739,7 @@ namespace ChanganApp
                 Background = BrushHex("#171B30"),
                 BorderBrush = BrushHex("#2D3658"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(3),
+                CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(16, 12, 16, 12),
                 Margin = new Thickness(0, 16, 0, 0)
             };
@@ -760,7 +782,7 @@ namespace ChanganApp
                 Background = BrushHex("#131627"),
                 BorderBrush = BrushHex("#20253E"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(3),
+                CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(16, 12, 16, 12),
                 Margin = new Thickness(0, 12, 0, 12)
             };
@@ -829,8 +851,7 @@ namespace ChanganApp
 
             var logBox = MakeTerminalBox(out _signerOutputHeader, out _copySignerLogBtn, out _signerScroll, out _signerLog);
             _copySignerLogBtn.Click += (s, e) => CopyToClipboard(_signerLog.Text, _copySignerLogBtn);
-            Grid.SetRow(logBox, 2); Grid.SetColumnSpan(logBox,2);
-            grid.Children.Add(logBox);
+            _signerBox=logBox;grid.RowDefinitions[2].Height=new GridLength(0);
 
             return grid;
         }
@@ -846,7 +867,7 @@ namespace ChanganApp
                 <ColumnDefinition Width='*'/>
                 <ColumnDefinition Width='Auto'/>
             </Grid.ColumnDefinitions>
-            <Border Width='30' Height='30' CornerRadius='3' Background='#1B2540' Margin='0,0,12,0'
+            <Border Width='30' Height='30' CornerRadius='9' Background='#1B2540' Margin='0,0,12,0'
                     VerticalAlignment='Center'>
                 <Path Data='M4,4h7v7H4V4zM13,4h7v7h-7V4zM4,13h7v7H4V13zM13,13h7v7h-7V13z'
                       Fill='#38BDF8' Stretch='Uniform' Width='14' Height='14'
@@ -891,7 +912,7 @@ namespace ChanganApp
         <Setter.Value>
             <ControlTemplate TargetType='ListBoxItem'>
                 <Border x:Name='bd' Background='#141728' BorderBrush='#232A45'
-                        BorderThickness='1' CornerRadius='3' SnapsToDevicePixels='True'>
+                        BorderThickness='1' CornerRadius='9' SnapsToDevicePixels='True'>
                     <ContentPresenter/>
                 </Border>
                 <ControlTemplate.Triggers>
@@ -1081,7 +1102,7 @@ namespace ChanganApp
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
             Grid.SetRow(_appsStatusText, 2);
-            grid.Children.Add(_appsStatusText);
+
 
             return grid;
         }
@@ -1201,7 +1222,7 @@ namespace ChanganApp
             _toolsStatusText.Foreground=BrushHex("TerminalText");
             statusCard.Child = new ScrollViewer {Content=_toolsStatusText, VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
             Grid.SetRow(statusCard, 2);
-            grid.Children.Add(statusCard);
+
 
             return grid;
         }
@@ -1279,7 +1300,7 @@ namespace ChanganApp
                     ApplyThemeChange();
                 }
             };
-            
+
 
             // Default Signing Mode
             _signModeCombo = new ComboBox
@@ -1812,7 +1833,6 @@ namespace ChanganApp
 
         private async void SwitchTab(int idx)
         {
-            if(idx!=0)_showUsb=false;MoveVehicleCard(idx);
             _currentTabIndex = idx;
             ShowOverview();
             for (int i = 0; i < 7; i++)
@@ -1821,7 +1841,7 @@ namespace ChanganApp
                 _tabBorders[i].Background = active?BrushHex("AccentSoft"):Brushes.Transparent;
                 _tabBorders[i].BorderBrush = active ? BrushHex("#60A5FA") : Brushes.Transparent;
                 _tabTexts[i].Foreground = active ? BrushHex("Accent") : BrushHex("#94A3B8");
-                _tabIcons[i].Fill = active ? BrushHex("Accent") : BrushHex("#94A3B8");
+                _tabIcons[i].Stroke = active ? BrushHex("Accent") : BrushHex("#94A3B8");
             }
 
             UIElement target = null;
@@ -1896,7 +1916,9 @@ namespace ChanganApp
             _subtitleText.Text = T("AppSubtitle");
             _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3);
 
-            _headerLocale.Text="USB    /    "+_settings.Language.ToUpperInvariant()+"      "; _railTitle.Text=T("Rail");_tabTexts[5].Text=T("Overview"); _tabTexts[6].Text=T("Market");
+            _systemCaption.Text=_settings.Language=="az"?"SİSTEM":_settings.Language=="ru"?"СИСТЕМА":"SYSTEM";
+            _searchShortcut.Content="⌕    "+(_settings.Language=="az"?"Axtar":_settings.Language=="ru"?"Поиск":"Search")+"        Ctrl K";
+            _headerLocale.Text=_settings.Language.ToUpperInvariant()+"      "; _railTitle.Text=T("Rail");_tabTexts[5].Text=T("Overview"); _tabTexts[6].Text=T("Market");
             _tabTexts[0].Text = T("TabInstall");
             _tabTexts[1].Text = T("TabSigner");
             _tabTexts[2].Text = T("TabApps");
@@ -1933,7 +1955,7 @@ namespace ChanganApp
             _methodTitle.Text=T("Method");
             string[] methodKeys={"SignModeAsk","SignedStd","Std","SignedAlt","Alt"};
             for(int i=0;i<methodKeys.Length;i++) ((ComboBoxItem)_quickMode.Items[i]).Content=T(methodKeys[i]);
-            _queueHeader.Text=T("Queue"); _vehicleHeader.Text=T("Device"); UpdateCar();
+            _queueHeader.Text=T("Queue"); UpdateCar();
             _optGrantPerms.Content = T("OptGrantPerms");
             _optReinstall.Content = T("OptReinstall");
             // Foreground-bound variant: the glyph must track the label in both states.
@@ -2334,7 +2356,7 @@ namespace ChanganApp
         {
             _isInstalling = busy;
             foreach (UIElement element in new UIElement[] { _dropZoneBorder, _fileSelectedCard,
-                _optGrantPerms, _optReinstall, _deviceCombo, _refreshBtn, _connectBtn,
+                _optGrantPerms, _optReinstall, _checkUsb, _deviceCombo, _refreshBtn, _connectBtn,
                 _toolsPanel, _settingsPanel, _themeBtn, _appsPanel })
                 element.IsEnabled = !busy;
             _installBtn.Content = MakeButtonContent(IconInstall, T(busy ? "InstallingBtn" : "InstallBtn"));
@@ -2366,25 +2388,45 @@ namespace ChanganApp
             return await Task.Run(() => RunAdb(push, true, false, serial, limit));
         }
 
-        private async Task RefreshDevicesAsync()
+        private void DisconnectDevice()
+        {
+            if(_connecting||_isInstalling)return;
+            SetDisconnected();
+        }
+        private void SetDisconnected()
+        {
+            _selectedSerial=null;_reportedModel=null;_profile=null;_needsPassword=false;
+            _appsAll.Clear();ApplyAppsFilter();
+            _appsStatusText.Text=T("DeviceRequiredMsg");
+            _statusText.Text=_settings.Language=="az"?"Qoşulmayıb":_settings.Language=="ru"?"Нет подключения":"Disconnected";
+            _deviceInfoText.Text=T("ConnectHint");
+            _statusDot.Fill=_statusAura.Fill=BrushHex("#EF4444");
+            UpdateCar();UpdateInstallButton();
+        }
+
+        private Task RefreshDevicesAsync(){return RefreshListAsync(true);}
+
+        private async Task RefreshListAsync(bool startup)
         {
             if (_connecting || _isInstalling) return;
             SetConnecting(true);
-            try { await RefreshCoreAsync(); }
+            try { await RefreshCoreAsync(startup); }
             finally { SetConnecting(false); }
         }
 
         private void SetConnecting(bool busy)
         {
-            if (!busy) UpdateCar();
+            if (!busy){UpdateCar();if(_selectedSerial==null){_appsAll.Clear();ApplyAppsFilter();_appsStatusText.Text=T("DeviceRequiredMsg");}}
             _connecting = busy;
+            _appsPanel.IsEnabled=_toolsPanel.IsEnabled=!busy;
             _deviceCombo.IsEnabled = _refreshBtn.IsEnabled = _connectBtn.IsEnabled = _themeBtn.IsEnabled = _settingsPanel.IsEnabled = !busy;
             UpdateInstallButton();
         }
 
-        private async Task RefreshCoreAsync()
+        private async Task RefreshCoreAsync(bool startup)
         {
             string previous = _selectedSerial;
+            string choice = _deviceCombo.SelectedItem as string;
             _selectedSerial = null; _profile = null;
             UpdateCar();
             _deviceCombo.Items.Clear();
@@ -2414,8 +2456,9 @@ namespace ChanganApp
 
             if (devices.Count > 0)
             {
-                _deviceCombo.SelectedIndex = Math.Max(0, devices.IndexOf(previous));
-                await ConnectCoreAsync();
+                _deviceCombo.SelectedIndex = Math.Max(0, devices.IndexOf(previous??choice));
+                if(startup || devices.Contains(previous))await ConnectCoreAsync();
+                else SetDisconnected();
             }
             else
             {

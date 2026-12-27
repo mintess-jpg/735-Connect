@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.2.1 · Windows, Linux & Android
+
+- **EN** — The desktop sidebar now shows USB status, device selection, Refresh, Check and Connect or Disconnect. Refresh respects a manual disconnect. APK Installer, Apps and Vehicle Tools use the full workspace. The terminal stays at the same height across all seven tabs.
+- **AZ** — Kompüterdə USB statusu, cihaz seçimi, Yenilə, Yoxla və Qoşul/Ayır sol menyudadır. Əl ilə ayrıldıqdan sonra siyahını yeniləmək cihazı yenidən qoşmur. APK quraşdırma, Tətbiqlər və Avto alətlər tam enə açılır. Terminalın hündürlüyü yeddi bölmədə eynidir.
+- **RU** — В боковой панели ПК доступны состояние USB, выбор устройства, обновление списка, проверка, подключение и отключение. После ручного отключения обновление списка не восстанавливает соединение. Установка APK, приложения и инструменты используют всю ширину. Высота терминала одинакова во всех семи разделах.
+
+- **EN** — Open ☰ or USB / ADB on Android to scan, connect, check the active session or disconnect. The phone supports one ADB device at a time.
+- **AZ** — Android-də USB cihazını axtarmaq, qoşulmaq, aktiv bağlantını yoxlamaq və ya ayırmaq üçün ☰ və ya USB / ADB düyməsini açın. Telefon eyni vaxtda bir ADB cihazını dəstəkləyir.
+- **RU** — На Android откройте ☰ или USB / ADB для поиска, подключения, проверки соединения и отключения. Телефон работает с одним устройством ADB одновременно.
+
+- **EN** — Updated navigation, icons, cards and sharper pixel artwork for 35 vehicles. Windows users should choose the 735 Connect ZIP. The legacy ZIP is for older updaters.
+- **AZ** — Naviqasiya, ikonlar və kartlar yeniləndi. 35 avtomobilin piksel təsviri daha aydın görünür. Windows üçün 735 Connect ZIP faylını seçin. Digər ZIP köhnə yeniləyicilər üçündür.
+- **RU** — Обновлены навигация, значки и карточки, улучшена чёткость пиксельных изображений 35 автомобилей. Для Windows выберите архив 735 Connect. Второй ZIP предназначен для старых версий программы обновления.
+
 ## v2.2.0 · Windows, Linux & Android
 
 - **EN** — Windows and Linux share the 735 dashboard, pixel vehicle artwork and APK queue. Use Ctrl+K to find a page. Settings adds OLED Black, custom #RRGGBB colors, offline demo metrics and appearance import from an older settings file. Import leaves credentials and installation preferences unchanged.

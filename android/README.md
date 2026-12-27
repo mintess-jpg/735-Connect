@@ -1,5 +1,11 @@
 # 735 Connect Mobile
 
+### 2.2.1
+
+- **EN** — Open ☰ or USB / ADB on Android to scan, connect, check the active session or disconnect. The phone supports one ADB device at a time.
+- **AZ** — Android-də USB cihazını axtarmaq, qoşulmaq, aktiv bağlantını yoxlamaq və ya ayırmaq üçün ☰ və ya USB / ADB düyməsini açın. Telefon eyni vaxtda bir ADB cihazını dəstəkləyir.
+- **RU** — На Android откройте ☰ или USB / ADB для поиска, подключения, проверки соединения и отключения. Телефон работает с одним устройством ADB одновременно.
+
 ### 2.2.0
 
 - **EN** — Android joins the desktop release at 2.2.0. The USB password field is prefilled and editable. Changan APK v2 signing is selected by default. Change it under ☰ → Settings → APK signing. Your choice persists. Check the signer before confirming each installation. Changing signatures can prevent updates.
@@ -18,13 +24,13 @@
 
 Android USB host companion for Changan and Qiyuan head units. Inspect APKs, transfer them over USB, and manage installed applications from your phone. No wireless ADB or laptop is required for normal use.
 
-[Download the Android APK](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.0) · [Desktop project](https://github.com/mintess-jpg/735-Connect) · [Report a bug](https://github.com/mintess-jpg/735-Connect/issues)
+[Download the Android APK](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.1) · [Desktop project](https://github.com/mintess-jpg/735-Connect) · [Report a bug](https://github.com/mintess-jpg/735-Connect/issues)
 
 ## Connect
 
 1. Install the release APK on an Android 9+ phone with USB host support. Keep the vehicle parked.
 2. Use a compatible data connection to the head unit's supported device-mode ADB port. Avoid connecting two powered host ports.
-3. Tap **Scan**, select **Connect**, and approve USB access. If required, authorize the phone on the head unit and enter the shell password in the app.
+3. Open **☰ → USB / ADB**, tap **Scan**, select **Connect**, and approve USB access. If required, authorize the phone on the head unit and enter the shell password in the app.
 4. Open **☰ → Settings** to choose Azerbaijani, English or Russian, adjust the accent and text size, or choose the vehicle artwork. A manual model selection only changes the display.
 
 ## Install an APK

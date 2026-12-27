@@ -73,10 +73,13 @@ class Smoke {
  var settings=(AppSettings)Field("_settings").GetValue(w);
  settings.Language="az";settings.Theme="dark";
  Call("SwitchTab",0);
- Call("ToggleUsb");
- if(((FrameworkElement)Field("_vehicleCard").GetValue(w)).Visibility!=Visibility.Visible)throw new Exception("USB panel hidden");
- Call("ToggleUsb");
- if(((FrameworkElement)Field("_vehicleCard").GetValue(w)).Visibility!=Visibility.Collapsed)throw new Exception("USB panel still open");
+ if(Grid.GetColumn((Button)Field("_refreshBtn").GetValue(w))==Grid.GetColumn((Button)Field("_checkUsb").GetValue(w))) throw new Exception("Overlapping USB buttons");
+ var usb=(FrameworkElement)Field("_connection").GetValue(w);
+ for(int tab=0;tab<7;tab++){
+  Call("SwitchTab",tab);
+  if(usb.Parent!=Field("_railDevice").GetValue(w)||((Grid)Field("_terminalHost").GetValue(w)).Height!=124)throw new Exception("Shared USB or terminal layout");
+ }
+ Call("SwitchTab",0);
  var queue=(List<string>)Field("_selectedApkPaths").GetValue(w);
  string fixtures=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString())).FullName;
  foreach(string name in new[]{"LocalSend.apk","MyGesture.apk"}){
@@ -94,6 +97,14 @@ class Smoke {
  if(!((TextBlock)Field("_carName").GetValue(w)).Text.Contains(vehicle))throw new Exception("connection "+vehicle);
  Render((FrameworkElement)w.Content,vehicle.Replace(" ","")+".png");
  Console.WriteLine("connected: "+vehicle);
+ Call("DisconnectDevice");
+ if(Field("_selectedSerial").GetValue(w)!=null||Field("_profile").GetValue(w)!=null)throw new Exception("disconnect");
+ var refreshOnly=(Task)Call("RefreshListAsync",false);
+ var waitList=new DispatcherFrame();refreshOnly.ContinueWith(t=>waitList.Continue=false);Dispatcher.PushFrame(waitList);refreshOnly.Wait();
+ if(Field("_selectedSerial").GetValue(w)!=null)throw new Exception("Refresh unexpectedly reconnected");
+ var check=(Task)Call("ConnectSelectedDeviceAsync");
+ var frame=new DispatcherFrame();check.ContinueWith(t=>frame.Continue=false);Dispatcher.PushFrame(frame);check.Wait();
+ if(Field("_profile").GetValue(w)==null)throw new Exception("reconnect");
  }
  string savedPassword=settings.AdbPassword;
  try {

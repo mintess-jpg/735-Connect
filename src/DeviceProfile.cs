@@ -7,6 +7,7 @@ namespace ChanganApp
     public sealed class DeviceProfile
     {
         // Keep optional output separate from the model and authentication responses.
+        internal static readonly string[] LineIcons = {"M3 15V20H21V15 M12 3V15 M7 10L12 15L17 10","M12 9 A5 5 0 1 1 2 9 A5 5 0 1 1 12 9 M11 12L20 21 M15 16L18 13 M18 19L21 16","M3 4H21V20H3Z M3 9H21 M10 9V20","M13 5A6 6 0 0 0 6 13L2 17L6 21L10 17A6 6 0 0 0 18 10L14 14L10 10Z","M3 7H9 M13 7H21 M3 17H14 M18 17H21 M9 5H13V9H9Z M14 15H18V19H14Z","M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z","M3 10L5 4H19L21 10Z M5 10V20H19V10 M10 20V14H14V20","M3 6H21V18H3Z M6 12H12 M16 12H18","M5 5H19V19H5Z M9 9H15V15H9Z M9 2V5 M15 2V5 M9 19V22 M15 19V22 M2 9H5 M2 15H5 M19 9H22 M19 15H22","M2 4H22V17H2Z M12 17V21 M7 21H17"};
         public static DeviceProfile Preview()
         {
             return new DeviceProfile { Api=28, Abis="arm64-v8a", RamKiB=4194304,

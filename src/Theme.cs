@@ -67,8 +67,8 @@ namespace ChanganApp
             public const double Hairline = 1;
             public const double ControlHeight = 34;
             public const double ControlHeightSmall = 30;
-            public const double CardRadius = 4;
-            public const double ControlRadius = 3;
+            public const double CardRadius = 17;
+            public const double ControlRadius = 10;
             public const double ChipRadius = 2;
             public const double CardPadX = 18;
             public const double CardPadY = 14;
@@ -164,18 +164,18 @@ namespace ChanganApp
 
         public static readonly Palette Dark = new Palette
         {
-            Bg = "#121212",
-            Surface = "#1C1C1C",
+            Bg = "#101113",
+            Surface = "#1A1C1F",
             SurfaceAlt = "#222222",
-            Sunken = "#161616",
+            Sunken = "#17181B",
             Hover = "#292929",
             Selected = "#343434",
             Chip = "#252525",
             Tile = "#272727",
-            Border = "#333333",
+            Border = "#303236",
             BorderStrong = "#494949",
             BorderFocus = "#F08A3C",
-            TextPrimary = "#F5F5F5",
+            TextPrimary = "#F6F7F9",
             TextSecondary = "#B9B9B9",
             TextMuted = "#928875",
             TextFaint = "#877D6A",
@@ -229,7 +229,7 @@ namespace ChanganApp
 
         public static readonly string[] Accents = { "Mint", "Ember", "Rose", "Gold" };
         private static readonly string[][] Colors = {
-            new [] { "#67E7BA", "#92F4CF", "#45BF98", "#14382F", "#00674F", "#00513F", "#004334", "#D2F3E7" },
+            new [] { "#66E7BF", "#92F4CF", "#45BF98", "#233B35", "#00674F", "#00513F", "#004334", "#D2F3E7" },
             new [] { "#F08A3C", "#FFA35C", "#D2701F", "#33231A", "#A6400E", "#8A3209", "#6F2707", "#F5E2D2" },
             new [] { "#FF96AB", "#FFBCCA", "#EC7790", "#40202B", "#A2244B", "#821838", "#68132D", "#FCE1EB" },
             new [] { "#F4C559", "#FFDD89", "#E1AB42", "#3E3016", "#815700", "#684600", "#523600", "#F8EBCB" }
@@ -245,9 +245,9 @@ namespace ChanganApp
         public static void Apply(string mode, string accent = "Mint")
         {
             bool oled=mode=="oled";
-            Dark.Bg=oled?"#000000":"#121212";
-            Dark.Surface=oled?"#0B0B0B":"#1C1C1C";
-            Dark.Sunken=oled?"#000000":"#161616";
+            Dark.Bg=oled?"#000000":"#101113";
+            Dark.Surface=oled?"#0B0B0B":"#1A1C1F";
+            Dark.Sunken=oled?"#000000":"#17181B";
             if(oled)mode=ModeDark;
             if (mode != ModeLight && mode != ModeDark && mode != ModeSystem)
                 mode = ModeSystem;

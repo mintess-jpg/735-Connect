@@ -12,7 +12,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class Main extends Activity {
- static final int BG=0xff121212,CARD=0xff1c1c1c,TEXT=0xfff5f5f5,MUTED=0xffbcbcbc,EDGE=0xff343434;
+ static final int BG=0xff101113,CARD=0xff1a1c1f,TEXT=0xfff6f7f9,MUTED=0xffa5abb4,EDGE=0xff303236,CHROME=0xff17181b;
  static final String PERM="az.mintess.connect735.USB";
  static int MINT;
  SharedPreferences pref;
@@ -29,13 +29,14 @@ public class Main extends Activity {
  UsbManager manager; UsbDevice selected; UsbInterface adb;
  volatile Bridge bridge; volatile int generation;
  ExecutorService worker=Executors.newSingleThreadExecutor();
+ LinearLayout usb;TextView drawerStatus;Button checkUsb;
  TextView status,model,details,terminal; EditText pass,command; ImageView art;
  ScrollView logs; Button connect,send,scan; Typeface bold,mono,regular;
  int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
- GradientDrawable box(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(14));d.setStroke(dp(1),c==MINT?MINT:EDGE);return d;}
+ GradientDrawable box(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(c==CARD?17:10));d.setStroke(dp(1),c==MINT?MINT:EDGE);return d;}
  LinearLayout panel(LinearLayout parent,boolean row,boolean card){
   LinearLayout p=new LinearLayout(this);p.setOrientation(row?0:1);p.setGravity(Gravity.CENTER_VERTICAL);
-  if(card){p.setPadding(dp(14),dp(12),dp(14),dp(12));p.setBackground(box(CARD));}
+  if(card){p.setPadding(dp(17),dp(16),dp(17),dp(16));p.setBackground(box(CARD));}
   if(parent!=null)add(parent,p,-2,card?12:6);return p;
  }
  void add(LinearLayout p,View v,int h,int margin){
@@ -51,7 +52,7 @@ public class Main extends Activity {
  }
  Button button(LinearLayout p,String s,boolean primary,Runnable r){
   Button v=new Button(this);v.setAllCaps(false);v.setTypeface(bold);v.setTextSize(14);v.setText(s);
-  v.setTextColor(primary?BG:TEXT);v.setBackground(box(primary?MINT:BG));v.setOnClickListener(x->r.run());v.setMinHeight(dp(46));v.setPadding(dp(5),dp(7),dp(5),dp(7));slot(p,v,0,46);v.getLayoutParams().height=-2;return v;
+  v.setTextColor(primary?BG:TEXT);v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x25ffffff),box(primary?MINT:0xff24272b),null));v.setOnClickListener(x->r.run());v.setMinHeight(dp(46));v.setPadding(dp(5),dp(7),dp(5),dp(7));slot(p,v,0,46);v.getLayoutParams().height=-2;return v;
  }
  EditText input(String hint,boolean secret){
   EditText e=new EditText(this);e.setSingleLine();e.setTextSize(14);e.setHint(hint);e.setHintTextColor(MUTED);e.setTextColor(TEXT);
@@ -63,11 +64,47 @@ public class Main extends Activity {
   terminal.setText(s.substring(Math.max(0,s.length()-6000)).trim());logs.post(()->logs.fullScroll(View.FOCUS_DOWN));
  }
  void state(String s,boolean busy){
-  for(Button b:options)b.setEnabled(!busy);status.setText(s);scan.setEnabled(!busy);scan.setAlpha(busy?.45f:1);
+  for(Button b:options)b.setEnabled(!busy);status.setText(s);if(drawerStatus!=null)drawerStatus.setText(s);
+  checkUsb.setEnabled(!busy && bridge!=null);checkUsb.setAlpha(checkUsb.isEnabled()?1:.45f);scan.setEnabled(!busy);scan.setAlpha(busy?.45f:1);
   connect.setText(busy||bridge!=null?Lang.t("Ayır"):Lang.t("Qoşul"));connect.setEnabled(selected!=null);
   connect.setAlpha(selected==null?.5f:1);send.setEnabled(!busy&&bridge!=null);send.setAlpha(send.isEnabled()?1:.4f);installer.update(busy);
  }
  String[] codes="A05 UNIV CS55 A06 A07 Q05 Q06 Q07 E07 UNIT UNIK UNIZ CS35 CS75 CS95 ALSVIN EADO LAMORE LUMIN HUNTER CS85 X5 X7 CS15 G318 S09 S07 S05 CS75PRO EADOMAX L07 SL03 CS35MAX F70 UNIS".split(" ");
+ GradientDrawable vehiclePanel(){
+  GradientDrawable bg=new GradientDrawable(){
+   final Paint dots=new Paint(Paint.ANTI_ALIAS_FLAG);
+   @Override protected void onBoundsChange(Rect bounds){
+    super.onBoundsChange(bounds);
+    setGradientRadius(Math.max(1,bounds.width()*.75f));
+   }
+   @Override public void draw(Canvas canvas){
+    super.draw(canvas);
+    dots.setColor(MINT);dots.setAlpha(40);
+    Rect b=getBounds();
+    for(int x=b.right-dp(15);x>b.width()*.38;x-=dp(15))
+     for(int y=dp(16);y<b.height()-dp(15);y+=dp(15))canvas.drawCircle(x,y,dp(1),dots);
+   }
+  };
+  bg.setGradientType(GradientDrawable.RADIAL_GRADIENT);bg.setGradientCenter(.8f,.54f);
+  bg.setColors(new int[]{Color.rgb((Color.red(MINT)+5*26)/6,(Color.green(MINT)+5*28)/6,(Color.blue(MINT)+5*31)/6),CARD});
+  bg.setCornerRadius(dp(17));bg.setStroke(dp(1),EDGE);return bg;
+ }
+ Bitmap pixelArt(Bitmap raw){
+  int w=raw.getWidth(),h=raw.getHeight(),step=Math.max(1,(w+108)/216);
+  int[] data=new int[w*h];raw.getPixels(data,0,w,0,0,w,h);
+  int cols=(w+step-1)/step,rows=(h+step-1)/step;
+  int[] pixels=new int[cols*rows];
+  for(int y=0;y<h;y+=step)for(int x=0;x<w;x+=step){
+   int peak=0,sum=0,count=0;
+   for(int j=y;j<Math.min(y+step,h);j++)for(int i=x;i<Math.min(x+step,w);i++){
+    int a=data[j*w+i]>>>24;peak=Math.max(peak,a);sum+=a;count++;
+   }
+   int tone=(3*(sum/count)+peak)/4;
+   int alpha=tone<32?0:tone<65?74:tone<105?136:tone<165?202:255;
+   pixels[(y/step)*cols+x/step]=(alpha<<24)|0xffffff;
+  }
+  return Bitmap.createBitmap(pixels,cols,rows,Bitmap.Config.ARGB_8888);
+ }
  void sketch(String name){
   if(!name.equals(detected)||name.isEmpty())automatic=model.getText().toString();
   detected=name;
@@ -78,7 +115,7 @@ public class Main extends Activity {
   model.setText(manual>0?pref.getString("modelName",""):automatic);
   art.setVisibility(idx<0&&!name.isEmpty()?View.GONE:View.VISIBLE);
   try(InputStream f=getAssets().open("trace"+Math.max(idx,0)+".png")){Bitmap raw=BitmapFactory.decodeStream(f);
-   Bitmap pixels=Bitmap.createScaledBitmap(raw,144,Math.max(1,144*raw.getHeight()/raw.getWidth()),true);
+   Bitmap pixels=pixelArt(raw);
    android.graphics.drawable.BitmapDrawable image=new android.graphics.drawable.BitmapDrawable(getResources(),pixels);
    image.setFilterBitmap(false);art.setImageDrawable(image);}catch(IOException ignored){}
  }
@@ -108,6 +145,12 @@ public class Main extends Activity {
   }
  }
  @Override public void onBackPressed(){if(section!=0)open(0);else super.onBackPressed();}
+ void glyph(TextView view,int index,int color){
+  int[] ids={R.drawable.nav_0,R.drawable.nav_1,R.drawable.nav_2,R.drawable.nav_3,R.drawable.nav_4,R.drawable.nav_5,R.drawable.nav_6};
+  Drawable icon=getDrawable(ids[index]).mutate();icon.setTint(color);
+  view.setCompoundDrawablesRelativeWithIntrinsicBounds(icon,null,null,null);
+  view.setCompoundDrawablePadding(dp(12));
+ }
  void drawer(){
   Dialog dialog=new Dialog(this);
   dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -116,19 +159,32 @@ public class Main extends Activity {
   list.setPadding(dp(18),dp(32),dp(18),dp(24));
   ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.mark);
   mark.setScaleType(ImageView.ScaleType.FIT_START);add(list,mark,32,0);
-  text(list,"Connect   /   2.2.0",13,MUTED,mono);
+  text(list,"Connect   /   v2.2.1",14,TEXT,bold);
+  TextView workspace=text(list,Lang.lang==0?"İŞ SAHƏSİ":Lang.lang==1?"WORKSPACE":"РАБОЧАЯ ОБЛАСТЬ",11,MUTED,mono);
+  workspace.setPadding(dp(12),dp(26),0,dp(8));
   String[] items=titles();
-  String[] symbols={"▦","↓","◇",">_","⚙"};
   for(int i=0;i<items.length;i++){
    final int target=i;
+   if(i==2){
+    TextView sys=text(list,Lang.lang==0?"SİSTEM":Lang.lang==1?"SYSTEM":"СИСТЕМА",11,MUTED,mono);
+    sys.setPadding(dp(12),dp(22),0,dp(8));
+   }
    LinearLayout row=panel(list,true,false);
-   Button b=button(row,symbols[i]+"     "+items[i],i==section,()->{dialog.dismiss();open(target);});
+   Button b=button(row,items[i],i==section,()->{dialog.dismiss();open(target);});
+   b.setTextColor(i==section?MINT:TEXT);glyph(b,i,i==section?MINT:MUTED);
+   GradientDrawable pill=box(CHROME);pill.setStroke(0,0);
+   pill.setColor(i==section?(MINT&0xffffff)|0x25000000:CHROME);
+   b.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x23ffffff),pill,null));
    b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(16),dp(16),dp(12),dp(16));
   }
-  text(list,status.getText().toString(),12,MINT,mono);
+  drawerStatus=text(list,status.getText().toString(),12,MINT,mono);
+  drawerStatus.setPadding(dp(10),dp(20),0,0);
+  if(usb.getParent()!=null)((ViewGroup)usb.getParent()).removeView(usb);
+  add(list,usb,-2,10);
+  dialog.setOnDismissListener(d->{list.removeView(usb);drawerStatus=null;});
   dialog.setContentView(scroll);
   Window w=dialog.getWindow();w.setGravity(Gravity.LEFT);
-  w.setBackgroundDrawable(new ColorDrawable(CARD));
+  w.setBackgroundDrawable(new ColorDrawable(CHROME));
   w.setLayout(Math.min(dp(310),getResources().getDisplayMetrics().widthPixels*85/100),-1);
   dialog.setCanceledOnTouchOutside(true);dialog.show();
   scroll.setTranslationX(-dp(310));scroll.animate().translationX(0).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).setDuration(240).start();
@@ -136,42 +192,47 @@ public class Main extends Activity {
  public void onCreate(Bundle bundle){
   super.onCreate(bundle);
   pref=getSharedPreferences("mobile",0);String locale=Locale.getDefault().getLanguage();Lang.lang=pref.getInt("lang",locale.equals("az")?0:locale.equals("ru")?2:1);
-  MINT=new int[]{0xff65e6be,0xffffbf60,0xffff937a,0xff93daf3}[pref.getInt("accent",0)];
+  MINT=new int[]{0xff66e7bf,0xffffbf60,0xffff937a,0xff93daf3}[pref.getInt("accent",0)];
   manager=(UsbManager)getSystemService(USB_SERVICE);
   regular=Typeface.createFromAsset(getAssets(),"Geist-Regular.ttf");bold=Typeface.createFromAsset(getAssets(),"Geist-Bold.ttf");mono=Typeface.createFromAsset(getAssets(),"GeistMono-Regular.ttf");
   page=new ScrollView(this);page.setBackgroundColor(BG);page.setFillViewport(true);
   LinearLayout shell=panel(null,false,false);shell.setBackgroundColor(BG);shell.setGravity(Gravity.TOP);shell.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
   LinearLayout root=panel(null,false,false);root.setGravity(Gravity.TOP);root.setPadding(dp(16),dp(8),dp(16),dp(20));page.addView(root);
-  LinearLayout header=panel(shell,true,false);header.setPadding(dp(12),0,dp(12),dp(6));
+  LinearLayout header=panel(shell,true,false);header.setBackgroundColor(CHROME);header.setPadding(dp(12),dp(6),dp(14),dp(10));
   menu=button(header,"☰",false,this::drawer);menu.setContentDescription(Lang.t("Alətlər və ayarlar"));
   menu.setLayoutParams(new LinearLayout.LayoutParams(dp(46),dp(46)));menu.setTextSize(21);
   shell.addView(page,new LinearLayout.LayoutParams(-1,0,1));ImageView logo=new ImageView(this);
   logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
   logo.setImageResource(R.drawable.mark);logo.setContentDescription("735");slot(header,logo,64,40);
   TextView title=text(null,"Connect",18,TEXT,bold);title.setGravity(Gravity.CENTER_VERTICAL);slot(header,title,0,40);
-  TextView tag=text(null,"2.2.0",12,MINT,mono);tag.setGravity(Gravity.CENTER);slot(header,tag,78,40);
+  TextView tag=text(null,"v2.2.1",12,MUTED,mono);tag.setGravity(Gravity.CENTER);slot(header,tag,78,40);
   LinearLayout nav=panel(root,true,false);
-  home=text(null,Lang.t("İdarə paneli"),22,TEXT,bold);slot(nav,home,0,48);home.getLayoutParams().height=-2;
-  LinearLayout car=panel(root,false,true);
+  home=text(null,Lang.t("İdarə paneli"),25,TEXT,bold);slot(nav,home,0,48);home.getLayoutParams().height=-2;
+  LinearLayout car=panel(root,false,true);car.setBackground(vehiclePanel());
   status=text(car,"USB  /  ADB",12,MINT,mono);
-  model=text(car,"",26,TEXT,bold);details=text(car,"",13,MUTED,regular);
-  art=new ImageView(this);art.setColorFilter(MINT,PorterDuff.Mode.SRC_IN);add(car,art,144,6);
+  GradientDrawable dot=new GradientDrawable();dot.setShape(GradientDrawable.OVAL);dot.setColor(MINT);dot.setBounds(0,0,dp(8),dp(8));status.setCompoundDrawables(dot,null,null,null);status.setCompoundDrawablePadding(dp(8));
+  model=text(car,"",29,TEXT,bold);details=text(car,"",13,MUTED,regular);
+  art=new ImageView(this);art.setColorFilter(MINT,PorterDuff.Mode.SRC_IN);add(car,art,156,6);
   LinearLayout quick=panel(car,true,false);
-  LinearLayout usb=panel(root,false,true);
+  usb=panel(null,false,true);
   text(usb,"USB  /  ADB",12,MUTED,mono);
   pass=input(Lang.t("ADB parolu · tələb olunarsa"),true);pass.setText("adb36987");add(usb,pass,45,8);
   LinearLayout controls=panel(usb,true,false);
   scan=button(controls,Lang.t("Axtar"),false,this::scan);
+  checkUsb=button(controls,Lang.lang==0?"Yoxla":Lang.lang==1?"Check":"Проверить",false,()->execute(false,true));
+  controls=panel(usb,true,false);
   connect=button(controls,Lang.t("Qoşul"),true,()->{if(bridge!=null||!scan.isEnabled()){reset();state(Lang.t("USB  /  Ayrıldı"),false);}else permission();});
+  LinearLayout usbLink=panel(root,true,false);
+  button(usbLink,"USB  /  ADB    ›",false,this::drawer);
   LinearLayout queue=panel(root,true,true);
-  queueCount=text(null,"APK",16,TEXT,bold);slot(queue,queueCount,0,48);queueCount.getLayoutParams().height=-2;
+  queueCount=text(null,"APK",16,TEXT,bold);slot(queue,queueCount,0,48);queueCount.getLayoutParams().height=-2;glyph(queueCount,1,MINT);
   LinearLayout work=panel(root,false,false);
   installer=new Installer(this,work);this.controls=new Controls(this);
   button(quick,Lang.t("APK quraşdır"),true,()->open(1));
-  button(quick,Lang.t("Mağaza")+"  ↗",false,()->Updates.catalog(this));
+  glyph(button(quick,Lang.t("Mağaza"),false,()->Updates.catalog(this)),5,MINT);
   button(queue,Lang.t("Növbə")+"  →",false,()->open(1));
   getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-  LinearLayout console=panel(root,false,true);text(console,Lang.t("ADB  /  TERMİNAL"),12,MINT,mono);
+  LinearLayout console=panel(root,false,true);console.setBackground(box(0xff121416));glyph(text(console,Lang.t("ADB  /  TERMİNAL"),12,MINT,mono),3,MINT);
   logs=new ScrollView(this);logs.setBackground(box(BG));terminal=text(null,"",12,TEXT,mono);terminal.setTextIsSelectable(true);
   terminal.setPadding(dp(9),dp(9),dp(9),dp(9));logs.addView(terminal);add(console,logs,156,10);
   logs.setOnTouchListener((v,e)->{if(logs.canScrollVertically(1)||logs.canScrollVertically(-1))v.getParent().requestDisallowInterceptTouchEvent(true);return false;});
@@ -191,11 +252,17 @@ public class Main extends Activity {
   String[] labels=this.controls.labels();
   for(int i=0;i<labels.length;i++){
    final int index=i;
+   if(i==0||i==3||i==5||i==9){
+    String[] groups=Lang.lang==0?new String[]{"AVTOMOBİL","DİAQNOSTİKA","GÖRÜNÜŞ","SİSTEM"}:
+      Lang.lang==1?new String[]{"VEHICLE","DIAGNOSTICS","APPEARANCE","SYSTEM"}:new String[]{"АВТОМОБИЛЬ","ДИАГНОСТИКА","ОФОРМЛЕНИЕ","СИСТЕМА"};
+    TextView group=text(i<5?tools:settings,groups[i==0?0:i==3?1:i==5?2:3],11,MINT,mono);
+    group.setPadding(0,dp(i==0?0:16),0,dp(4));
+   }
    LinearLayout row=panel(i<5?tools:settings,true,false);
    Button b=button(row,labels[i]+"    ›",false,()->this.controls.action(index));
-   b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(16),dp(13),dp(14),dp(13));options.add(b);
+   b.setTypeface(regular);b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(16),dp(13),dp(14),dp(13));options.add(b);
   }
-  sections=new View[][]{{car,usb,queue},{work},{tools},{console},{settings}};
+  sections=new View[][]{{car,usbLink,queue},{work},{tools},{console},{settings}};
   setContentView(shell);open(0);
   if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,new IntentFilter(PERM),RECEIVER_NOT_EXPORTED);else registerReceiver(receiver,new IntentFilter(PERM));
   IntentFilter filter=new IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED);filter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
@@ -241,10 +308,12 @@ public class Main extends Activity {
   if(selected==null||selected.equals(d))scan();
  }};
  void post(int token,Runnable r){runOnUiThread(()->{if(token==generation)r.run();});}
- void execute(boolean first){
+ void execute(boolean first){execute(first,false);}
+ void execute(boolean first,boolean probe){
+  if(probe && (bridge==null||!scan.isEnabled()))return;
   int token=++generation;UsbDevice device=selected;UsbInterface face=adb;Bridge existing=bridge;
   String password=pass.getText().toString(),cmd=command.getText().toString().trim().replaceFirst("(?i)^adb\\s+shell(?:\\s+|$)","");
-  String query=first?"echo; echo __735__; getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.version.sdk; getprop ro.product.device":cmd.isEmpty()?"getprop ro.product.model":cmd;
+  String query=probe?"echo __735_OK__":first?"echo; echo __735__; getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.version.sdk; getprop ro.product.device":cmd.isEmpty()?"getprop ro.product.model":cmd;
   state(first?Lang.t("ADB  /  Qoşulur…"):Lang.t("ADB  /  Cavab gözlənilir"),true);log(first?Lang.t("USB · icazə var"):Lang.t("Shell · sorğu göndərilir"));
   worker.execute(()->{
    Bridge link=existing;
@@ -259,6 +328,7 @@ public class Main extends Activity {
     post(token,()->log(Lang.t("ADB · shell açılır")));
     String reply=link.shell(query,password);
     if(!password.isEmpty())reply=reply.replace(password,"***");
+    if(probe&&!reply.contains("__735_OK__"))throw new IOException(Lang.t("ADB  /  Xəta"));
     if(first&&!reply.contains("__735__"))throw new IOException(Lang.t("Shell təsdiqlənmədi · ADB parolunu yoxla"));
     String result=reply.replaceAll("(?im)^\\s*(please input verify password:|verify success!)\\s*","");
     post(token,()->{

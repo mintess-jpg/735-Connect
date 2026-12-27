@@ -107,7 +107,7 @@ namespace ChanganApp
                             Background='{TemplateBinding Background}'
                             BorderBrush='{TemplateBinding BorderBrush}'
                             BorderThickness='{TemplateBinding BorderThickness}'
-                            CornerRadius='3'
+                            CornerRadius='9'
                             SnapsToDevicePixels='True'>
                         <ScrollViewer x:Name='PART_ContentHost'
                                       Focusable='False'
@@ -158,7 +158,7 @@ namespace ChanganApp
                         <Border x:Name='chkBox'
                                 Width='16'
                                 Height='16'
-                                CornerRadius='3'
+                                CornerRadius='9'
                                 Background='{StaticResource ControlBg}'
                                 BorderBrush='#2E3757'
                                 BorderThickness='1'
@@ -299,7 +299,7 @@ namespace ChanganApp
                     Background='{TemplateBinding Background}'
                     BorderBrush='{TemplateBinding BorderBrush}'
                     BorderThickness='{TemplateBinding BorderThickness}'
-                    CornerRadius='3'
+                    CornerRadius='9'
                     SnapsToDevicePixels='True'/>
             <Path x:Name='arrow'
                   Data='M 0 0 L 4 4 L 8 0'
@@ -371,7 +371,7 @@ namespace ChanganApp
                                         Background='{StaticResource ControlBg}'
                                         BorderBrush='{StaticResource ControlBorder}'
                                         BorderThickness='1'
-                                        CornerRadius='3'
+                                        CornerRadius='9'
                                         Margin='0,4,0,4'
                                         Padding='4'>
                                     <ScrollViewer SnapsToDevicePixels='True' CanContentScroll='True'>
@@ -411,7 +411,7 @@ namespace ChanganApp
                     <Border Background='{TemplateBinding Background}'
                             BorderBrush='{TemplateBinding BorderBrush}'
                             BorderThickness='1'
-                            CornerRadius='3'
+                            CornerRadius='9'
                             Padding='4'>
                         <StackPanel IsItemsHost='True' KeyboardNavigation.DirectionalNavigation='Cycle'/>
                     </Border>
@@ -472,7 +472,7 @@ namespace ChanganApp
                     <Border Background='{TemplateBinding Background}'
                             BorderBrush='{TemplateBinding BorderBrush}'
                             BorderThickness='1'
-                            CornerRadius='3'
+                            CornerRadius='9'
                             Padding='9,6'
                             MaxWidth='420'>
                         <ContentPresenter/>
@@ -531,7 +531,7 @@ namespace ChanganApp
             if (isPrimary && _primaryBtnStyle != null) return _primaryBtnStyle;
             if (!isPrimary && _secondaryBtnStyle != null) return _secondaryBtnStyle;
 
-            string cornerStr = cornerRadius.ToString();
+            string cornerStr = System.Math.Max(10,cornerRadius).ToString();
             string xaml;
             if (isPrimary)
             {

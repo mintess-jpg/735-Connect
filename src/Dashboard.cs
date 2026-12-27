@@ -70,29 +70,13 @@ namespace ChanganApp
             }
         }
 
-        private Border _vehicleCard;
-        private Grid _installTop;
-        private static Grid DeviceLayout(Grid right)
-        {
-            var layout=new Grid();
-            layout.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(316)});
-            layout.ColumnDefinitions.Add(new ColumnDefinition());
-            Grid.SetColumn(right,1);
-            layout.Children.Add(right);
-            return layout;
-        }
-
-        private void MoveVehicleCard(int tab)
-        {
-            Grid host=tab==2 ? _appsPanel : tab==3 ? _toolsPanel : _installTop;
-            if(_vehicleCard.Parent==host)return;
-            ((Grid)_vehicleCard.Parent).Children.Remove(_vehicleCard);
-            host.Children.Add(_vehicleCard);
-        }
-
+        private Grid _terminalHost;
+        private Border _installBox,_signerBox,_statusBox;
+        private TextBlock _pageLog,_logTitle;
+        private Button _checkUsb,_copyStatus;
         private StackPanel _connection, _statusStack, _queueRows, _general, _appearance;
         private Image _car, _preview;
-        private TextBlock _carName, _vehicleHeader, _queueHeader;
+        private TextBlock _carName, _queueHeader;
         private string _reportedModel;
         private bool demo;
         private void QuickFind(){
@@ -154,30 +138,32 @@ namespace ChanganApp
             _connectBtn.Margin=new Thickness(0);
             _deviceCombo.Margin=new Thickness(0,6,0,7);
             _deviceInfoText.TextWrapping=TextWrapping.Wrap;
-            _deviceInfoText.MaxHeight=46;
-            _deviceInfoText.TextTrimming=TextTrimming.None;
+
             _deviceInfoText.SetBinding(ToolTipProperty,new System.Windows.Data.Binding("Text"){Source=_deviceInfoText});
-            _statusText.MaxWidth=237;
+            _statusText.MaxWidth=155;
+            _statusText.SetBinding(ToolTipProperty,new System.Windows.Data.Binding("Text"){Source=_statusText});
+            _deviceInfoText.MaxHeight=36;
+            _deviceInfoText.TextTrimming=TextTrimming.CharacterEllipsis;
             _connection.Children.Add(_statusStack);
             _connection.Children.Add(_deviceCombo);
             var buttons=new Grid();
-            buttons.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
             buttons.ColumnDefinitions.Add(new ColumnDefinition());
-            Grid.SetColumn(_refreshBtn,0); Grid.SetColumn(_connectBtn,1);
-            buttons.Children.Add(_refreshBtn); buttons.Children.Add(_connectBtn);
+            buttons.ColumnDefinitions.Add(new ColumnDefinition());
+            _checkUsb=MakeSecondaryButton("",4,6);
+            _checkUsb.Click+=async delegate{await ConnectSelectedDeviceAsync();};
+            _refreshBtn.Padding=new Thickness(3,6,3,6);
+            Grid.SetColumn(_checkUsb,1);
+            buttons.Children.Add(_refreshBtn);buttons.Children.Add(_checkUsb);
             _connection.Children.Add(buttons);
+            _connectBtn.Margin=new Thickness(0,7,0,0);
+            _connection.Children.Add(_connectBtn);
+            _connection.Margin=new Thickness(0,14,0,14);
+            _railDevice.Children.Add(_connection);
         }
 
         private Border _overviewHost;
         private ScrollViewer _homePage;
-        private bool _showUsb;
-        private Button _usbToggle;
         private TextBlock _installHeading;
-        private void ToggleUsb()
-        {
-            _showUsb=_currentTabIndex!=0 || !_showUsb;
-            SwitchTab(0);
-        }
         private Grid _pageHost;
         private StackPanel _railDevice;
         private TextBlock _railTitle,_headerLocale; private string _androidRelease;
@@ -197,15 +183,28 @@ namespace ChanganApp
         {
             if(_homePage==null||_carName==null)return;
             bool home=_currentTabIndex==5,shop=_currentTabIndex==6;
-            bool side=_currentTabIndex==0 && _showUsb;
-            _installTop.ColumnDefinitions[0].Width=new GridLength(side?316:0);
-            _vehicleCard.Visibility=side||_currentTabIndex==2||_currentTabIndex==3?Visibility.Visible:Visibility.Collapsed;
+            bool connected=_selectedSerial!=null && !_connecting;
+            _checkUsb.Content=_settings.Language=="az"?"Yoxla":_settings.Language=="ru"?"Проверить":"Check";
+            _connectBtn.IsEnabled=!_connecting&&!_isInstalling&&_deviceCombo.SelectedItem!=null;
+            _checkUsb.IsEnabled=!_connecting&&!_isInstalling&&_deviceCombo.SelectedItem!=null;
+            if(!_connecting)_connectBtn.Content=MakeButtonContent(IconLink,connected?(_settings.Language=="az"?"Ayır":_settings.Language=="ru"?"Отключить":"Disconnect"):T("Connect"),BrushHex("OnAccent"));
+            bool status=_currentTabIndex==2||_currentTabIndex==3;
+            _installBox.Visibility=!status&&_currentTabIndex!=1?Visibility.Visible:Visibility.Collapsed;
+            _signerBox.Visibility=_currentTabIndex==1?Visibility.Visible:Visibility.Collapsed;
+            _statusBox.Visibility=status?Visibility.Visible:Visibility.Collapsed;
+            if(status){
+                _logTitle.Text=T("ConsoleTitle");_copyStatus.Content=T("CopyLogs");
+                _pageLog.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Text"){Source=_currentTabIndex==2?_appsStatusText:_toolsStatusText});
+            }
+            bool heading=_currentTabIndex>=1 && _currentTabIndex<=4 && (ActualHeight>0?ActualHeight:Height)>=790;
+            _pageHeading.Visibility=heading?Visibility.Visible:Visibility.Collapsed;
+            if(heading)_pageHeading.Text=_tabTexts[_currentTabIndex].Text;
+            foreach(FrameworkElement section in new FrameworkElement[]{_signerPanel,_appsPanel,_toolsPanel,_settingsPanel})
+                section.Margin=new Thickness(0,heading?54:0,0,0);
             _queueHeader.FontFamily=new FontFamily(Theme.DisplayFont);_queueHeader.Foreground=BrushHex("TextPrimary");_queueHeader.FontSize=18;_queueHeader.Text=T("QueueName");
             _installHeading.Text=T(shop?"Market":"TabInstall");_installHeading.FontSize=27;
-            _usbToggle.Content="USB   /   "+(_selectedSerial==null?T("Connect"):T("Device"))+(side?"   −":"   +");
-            _usbToggle.Visibility=shop?Visibility.Collapsed:Visibility.Visible;
             _homePage.Visibility=home?Visibility.Visible:Visibility.Collapsed;
-            _pageHost.Margin=home||shop||_currentTabIndex==0?new Thickness(30,24,30,7):new Thickness(20,18,20,18);
+            _pageHost.Margin=new Thickness(Width>=1240?36:20,20,Width>=1240?36:20,12);
             _dropZoneBorder.Visibility=shop?Visibility.Collapsed:Visibility.Visible;
             _overviewHost.Visibility=shop?Visibility.Visible:Visibility.Collapsed;
             bool online=_selectedSerial!=null && _profile!=null;
@@ -213,24 +212,22 @@ namespace ChanganApp
             var p=online?_profile:preview?DeviceProfile.Preview():null;
             string model=(_carName.Text??"").Split('·').Last().Trim();
             if(online&&DetectModel(_reportedModel)<0)model=_reportedModel;
-            _railDevice.Children.Clear();
-            _railDevice.Children.Add(DashLabel("●  "+model,14,"TextPrimary"));
-            _railDevice.Children.Add(DashLabel(online?"USB · Android "+_androidRelease:T("PreviewCar"),12,"TextSecondary",true));
             if(shop){
                 var list=new StackPanel();
                 for(int j=0;j<DeviceProfile.CatalogLinks.GetLength(0);j++){
                     string url=DeviceProfile.CatalogLinks[j,1];
                     var link=MakeSecondaryButton(DeviceProfile.CatalogLinks[j,0]+"   ↗",14,12);
-                    link.Margin=new Thickness(0,14,0,0);link.ToolTip=url;
+                    link.Margin=new Thickness(0,14,0,0);link.HorizontalContentAlignment=HorizontalAlignment.Left;link.MinHeight=50;link.ToolTip=url;
                     link.Click+=delegate{try{System.Diagnostics.Process.Start(url);}catch(Exception ex){MessageBox.Show(ex.Message);}};
                     list.Children.Add(link);
                 }
                 _overviewHost.Child=Surface(list);
             }
             if(!home)return;
+            bool wide=(ActualWidth>0?ActualWidth:Width)>=1240 && (ActualHeight>0?ActualHeight:Height)>=850;
             var stack=new StackPanel();
             var title=new Grid{Height=38,Margin=new Thickness(0,0,0,18)};
-            title.Children.Add(DashLabel(T("Overview"),27));
+            title.Children.Add(DashLabel(T("Overview"),wide?31:27));
             var id=DashLabel((model??"").ToUpperInvariant(),12,"TextSecondary",true);
             id.HorizontalAlignment=HorizontalAlignment.Right;title.Children.Add(id);stack.Children.Add(title);
             var hero=new Grid();
@@ -238,26 +235,39 @@ namespace ChanganApp
             hero.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(0.56,GridUnitType.Star)});
             var info=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
             info.Children.Add(DashLabel("●  "+(preview?"DEMO":online?T("UsbOnline"):T("PreviewCar").ToUpperInvariant()),12,"Accent",true));
-            var name=DashLabel(model,34);name.Margin=new Thickness(0,8,0,10);info.Children.Add(name);
+            var name=DashLabel(model,wide?46:34);name.Margin=new Thickness(0,8,0,10);info.Children.Add(name);
             info.Children.Add(DashLabel(preview?"Android 9   ·   API 28   ·   arm64-v8a":online?"Android "+_androidRelease+"   ·   API "+p.Api+"   ·   "+(p.Abis??"").Split(',')[0]:T("ConnectHint"),14,"TextSecondary"));
             var actions=new WrapPanel{Margin=new Thickness(0,22,0,0)};
             var install=DashAction(T("TabInstall")+"   ↗",0,true);actions.Children.Add(install);
-            if(!online)install.Click+=delegate{if(!_showUsb){_showUsb=true;ShowOverview();}};
             var store=DashAction(T("Market"),6);store.Margin=new Thickness(14,0,0,0);actions.Children.Add(store);info.Children.Add(actions);
             hero.Children.Add(info);
             var art=new Image{Stretch=Stretch.Uniform};
             RenderOptions.SetBitmapScalingMode(art,BitmapScalingMode.NearestNeighbor);
             art.SetBinding(Image.SourceProperty,new System.Windows.Data.Binding("Source"){Source=_car});
             Grid.SetColumn(art,1);hero.Children.Add(art);
-            var card=Surface(hero);card.Height=232;card.Padding=new Thickness(30,20,24,20);stack.Children.Add(card);
+            var card=Surface(hero);card.Height=wide?265:232;
+            var glow=new RadialGradientBrush(BrushHex("Accent").Color,BrushHex("Surface").Color);
+            glow.Center=glow.GradientOrigin=new Point(.76,.6);glow.RadiusX=.54;glow.RadiusY=1;
+            var tint=BrushHex("Accent").Color;
+            glow.GradientStops[0].Color=Color.FromArgb(48,tint.R,tint.G,tint.B);
+            glow.GradientStops[1].Color=Color.FromArgb(0,tint.R,tint.G,tint.B);
+            var layer=new Grid{Width=wide?1016:840,Height=card.Height};layer.Children.Add(new System.Windows.Shapes.Rectangle{Fill=BrushHex("Surface"),RadiusX=16,RadiusY=16});
+            layer.Children.Add(new System.Windows.Shapes.Rectangle{Fill=glow,RadiusX=16,RadiusY=16});
+            var dots=new DrawingBrush(new GeometryDrawing(BrushHex("Accent"),null,new EllipseGeometry(new Point(9,9),1,1))){
+                ViewboxUnits=BrushMappingMode.Absolute,Viewbox=new Rect(0,0,18,18),ViewportUnits=BrushMappingMode.Absolute,Viewport=new Rect(0,0,18,18),TileMode=TileMode.Tile};
+            layer.Children.Add(new System.Windows.Shapes.Rectangle{Fill=dots,Opacity=.17,Margin=new Thickness(0,6,6,6),Width=wide?505:355,HorizontalAlignment=HorizontalAlignment.Right});
+            card.Background=new VisualBrush(layer){Stretch=Stretch.Fill};
+            card.Padding=new Thickness(30,20,24,20);stack.Children.Add(card);
             var row=new Grid{Height=140,Margin=new Thickness(-7,18,-7,18)};
             var values=DeviceProfile.Metrics(p);
             string[] keys={"Disk","Memory","ScreenLabel"};
             for(int j=0;j<3;j++){
                 row.ColumnDefinitions.Add(new ColumnDefinition());
                 var group=new StackPanel();
-                group.Children.Add(DashLabel(T(keys[j]).ToUpperInvariant(),12,"TextSecondary",true));
-                var value=DashLabel(values[j],23);value.Margin=new Thickness(0,10,0,10);group.Children.Add(value);
+                var caption=new StackPanel{Orientation=Orientation.Horizontal};
+                caption.Children.Add(new System.Windows.Shapes.Path{Data=Geometry.Parse(DeviceProfile.LineIcons[7+j]),Width=18,Height=17,Stretch=Stretch.Uniform,Stroke=BrushHex("Accent"),StrokeThickness=1.5,Margin=new Thickness(0,0,12,0)});
+                caption.Children.Add(DashLabel(T(keys[j]),15));group.Children.Add(caption);
+                var value=DashLabel(values[j],wide?26:22);value.Margin=new Thickness(0,10,0,10);group.Children.Add(value);
                 if(j==0){
                     if(p!=null&&p.TotalKiB>0&&p.FreeKiB.HasValue){
                         value.Text=values[0].Replace(" GiB","")+" / "+(p.TotalKiB.Value/1048576.0).ToString("0.#")+" GiB";
@@ -273,16 +283,9 @@ namespace ChanganApp
             var count=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
             count.Children.Add(DashLabel(T("QueueName"),18));
             count.Children.Add(DashLabel(_selectedApkPaths.Count+" "+T("FileUnit")+(_selectedApkPaths.Count==0?"":"   ·   "+_selectedFileSize.Text),13,"TextSecondary"));
-            q.Children.Add(count);var queue=Surface(q);queue.Height=97;queue.Padding=new Thickness(21,0,21,0);stack.Children.Add(queue);
-            var terminal=new DockPanel();
-            var line=new Grid();line.Children.Add(DashLabel(T("ConsoleTitle"),12,"Accent",true));
-            var usb=DashLabel("USB  /  ADB",12,"TextSecondary",true);usb.HorizontalAlignment=HorizontalAlignment.Right;line.Children.Add(usb);
-            DockPanel.SetDock(line,Dock.Top);terminal.Children.Add(line);
-            var log=DashLabel("",12,"TextSecondary",true);log.VerticalAlignment=VerticalAlignment.Top;log.TextWrapping=TextWrapping.Wrap;log.LineHeight=24;
-            log.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Text"){Source=_installLog});
-            var scroll=new ScrollViewer{Content=log,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(0,6,0,0)};
-            log.SizeChanged+=delegate{scroll.ScrollToEnd();};terminal.Children.Add(scroll);
-            var bottom=Surface(terminal);bottom.Background=BrushHex("Sunken");bottom.Height=118;bottom.Padding=new Thickness(21,18,21,12);bottom.Margin=new Thickness(0,18,0,0);stack.Children.Add(bottom);
+            var queueIcon=new Border{Width=47,Height=47,CornerRadius=new CornerRadius(11),Background=BrushHex("AccentSoft"),Margin=new Thickness(0,0,16,0),
+                Child=new System.Windows.Shapes.Path{Data=Geometry.Parse(DeviceProfile.LineIcons[0]),Width=18,Height=18,Stroke=BrushHex("Accent"),StrokeThickness=1.6,Stretch=Stretch.Uniform}};
+            q.Children.Add(queueIcon);q.Children.Add(count);var queue=Surface(q);queue.Height=97;queue.Padding=new Thickness(21,0,21,0);stack.Children.Add(queue);
             _homePage.Content=stack;
         }
 
@@ -291,32 +294,16 @@ namespace ChanganApp
             var grid = new Grid();
             grid.RowDefinitions.Add(new RowDefinition{Height=new GridLength(56)});
             var banner=new DockPanel{Margin=new Thickness(0,0,0,14)};
-            _usbToggle=MakeSecondaryButton("USB",14,6);_usbToggle.Click+=delegate{ToggleUsb();};
-            DockPanel.SetDock(_usbToggle,Dock.Right);banner.Children.Add(_usbToggle);
             _installHeading=DashLabel("",27);banner.Children.Add(_installHeading);grid.Children.Add(banner);
             grid.RowDefinitions.Add(new RowDefinition { Height=new GridLength(1,GridUnitType.Star), MinHeight=306 });
-            grid.RowDefinitions.Add(new RowDefinition { Height=new GridLength(118), MinHeight=112 });
-            var top = new Grid { Margin=new Thickness(0,0,0,12) };
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(316) });
+            var top = new Grid();
             top.ColumnDefinitions.Add(new ColumnDefinition());
             Grid.SetRow(top,1);grid.Children.Add(top);
-            var left = new DockPanel();
-            _vehicleHeader = Caption("Device");
-            _carName = Caption("AutoModel");
-            _carName.Foreground=BrushHex("TextSecondary");
-            var line = new DockPanel();
-            DockPanel.SetDock(_carName,Dock.Right);
-            line.Children.Add(_carName); line.Children.Add(_vehicleHeader);
-            DockPanel.SetDock(line,Dock.Top); left.Children.Add(line);
-            _connection = new StackPanel();
-            DockPanel.SetDock(_connection,Dock.Bottom); left.Children.Add(_connection);
-            _car = new Image { Stretch=Stretch.Uniform, Margin=new Thickness(0,4,0,4) };
-            RenderOptions.SetBitmapScalingMode(_car,BitmapScalingMode.NearestNeighbor);
-            left.Children.Add(_car);
-            var device = Surface(left);
-            device.Margin=new Thickness(0,0,12,0); top.Children.Add(device);
-            _overviewHost=new Border(); Grid.SetColumn(_overviewHost,1); top.Children.Add(_overviewHost);
-            _vehicleCard=device; _installTop=top; AttachControls();
+            _carName=Caption("AutoModel");
+            _car=new Image();
+            _connection=new StackPanel();
+            AttachControls();
+            _overviewHost=new Border();top.Children.Add(_overviewHost);
 
             var right = new DockPanel();
             _dropZoneBorder = Surface(right);
@@ -325,7 +312,7 @@ namespace ChanganApp
             _dropZoneBorder.DragOver += (s,e)=> { _dropZoneBorder.BorderBrush=BrushHex("Accent"); e.Effects=DragDropEffects.Copy; e.Handled=true; };
             _dropZoneBorder.DragLeave += (s,e)=> _dropZoneBorder.BorderBrush=BrushHex("Border");
             _dropZoneBorder.Drop += OnInstallApkDrop;
-            Grid.SetColumn(_dropZoneBorder,1); top.Children.Add(_dropZoneBorder);
+             top.Children.Add(_dropZoneBorder);
             var head = new DockPanel();
             _browseApkBtn=MakeSecondaryButton("",12,5);
             _browseApkBtn.Click+=(s,e)=>BrowseInstallApks();
@@ -384,7 +371,7 @@ namespace ChanganApp
             right.Children.Add(area);
             var logBox=MakeTerminalBox(out _installOutputHeader,out _copyInstallLogBtn,out _installScroll,out _installLog);
             _copyInstallLogBtn.Click+=(s,e)=>CopyToClipboard(_installLog.Text,_copyInstallLogBtn);
-            Grid.SetRow(logBox,2); grid.Children.Add(logBox);
+            _installBox=logBox;
             return grid;
         }
 
@@ -557,7 +544,7 @@ namespace ChanganApp
                 bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;
                 bitmap.StreamSource=stream;bitmap.EndInit();bitmap.Freeze();
             }
-            var mark=new Image {Source=bitmap,Width=66,Height=22,Stretch=Stretch.Uniform};
+            var mark=new Image {Source=bitmap,Width=81,Height=27,Stretch=Stretch.Uniform};
             return mark;
         }
     }
