@@ -37,10 +37,7 @@ namespace ChanganApp
                 p==null || String.IsNullOrEmpty(p.Resolution)?"—":p.Resolution};
         }
 
-        public static readonly string[,] CatalogLinks={
-            {"LocalSend","https://localsend.org/"},
-            {"NewPipe","https://newpipe.net/"},
-            {"VLC","https://www.videolan.org/vlc/download-android.html"}};
+
 
         static string Capture(string text, string pattern)
         {

@@ -1926,7 +1926,7 @@ namespace ChanganApp
             Title = T("AppTitle");
             _titleText.Text = T("HeaderName");
             _subtitleText.Text = T("AppSubtitle");
-            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3);
+            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3)+" β1";
 
             _systemCaption.Text=_settings.Language=="az"?"SİSTEM":_settings.Language=="ru"?"СИСТЕМА":"SYSTEM";
             var searchText=new TextBlock();
@@ -2730,14 +2730,16 @@ namespace ChanganApp
                 }));
         }
 
-        private async Task OnInstallApkAsync()
+        private Task OnInstallApkAsync(){return InstallBatchAsync(null);}
+        private async Task InstallBatchAsync(string storeFile)
         {
-            if (_isInstalling || _connecting || _selectedApkPaths.Count == 0 || string.IsNullOrEmpty(_selectedSerial)) return;
+            if (_isInstalling || _connecting || (storeFile==null && _selectedApkPaths.Count == 0) || string.IsNullOrEmpty(_selectedSerial)) return;
             string serial = _selectedSerial;
-            var queue = _selectedApkPaths.ToList();
+            var queue = storeFile==null?_selectedApkPaths.ToList():new List<string>{storeFile};
 
             InstallChoice choice;
-            if (CurrentMode == InstallSigningMode.AlwaysSign)
+            if(storeFile!=null)choice=InstallChoice.SignWithCertJks;
+            else if (CurrentMode == InstallSigningMode.AlwaysSign)
                 choice = InstallChoice.SignWithCertJks;
             else if (CurrentMode == InstallSigningMode.AlwaysDirect)
                 choice = InstallChoice.DirectInstall;
@@ -2781,6 +2783,8 @@ namespace ChanganApp
                 for (int i = 0; i < queue.Count; i++)
                 {
                     string srcApk = queue[i];
+                    try{await Task.Run(()=>{StoreEntry.Recheck(srcApk);if(storeFile!=null)StoreEntry.Check(_jksPath,StoreEntry.Cert);});}
+                    catch(Exception ex){AppendInstallLog(T("TagError"),ex.Message);failCount++;continue;}
                     string name = Path.GetFileName(srcApk);
                     if (!File.Exists(srcApk)) { AppendInstallLog(T("TagError"), name + ": " + T("FileGone")); failCount++; continue; }
                     string apkToPush = srcApk;

@@ -220,6 +220,60 @@ namespace ChanganApp
             if(primary)b.Style=DarkTheme.CreateButtonStyle(true,3);
             b.MinHeight=44;b.FontSize=14;b.Click+=delegate{SwitchTab(tab);};return b;
         }
+        bool fetching;
+        string MarketText(string az,string en,string ru){return StoreEntry.Local(_settings.Language,az,en,ru);}
+        ScrollViewer BuildMarket(){
+            var list=new StackPanel();
+            int i=0;
+            foreach(var entry in StoreEntry.Read(_settings.Language)){
+                if(i==0||i==2){
+                    var group=DashLabel(i==0?"735   /   "+MarketText("Bizim tətbiqlər","Our apps","Наши приложения"):MarketText("Digər tətbiqlər","More apps","Другие приложения"),14,"Accent",true);
+                    group.Margin=new Thickness(0,i==0?0:12,0,12);list.Children.Add(group);
+                }
+                var body=new StackPanel();
+                var title=new DockPanel();
+                var source=DashLabel(entry.Source+"   /   "+entry.Version,12,"TextSecondary",true);
+                source.ToolTip=entry.Url;DockPanel.SetDock(source,Dock.Right);title.Children.Add(source);
+                title.Children.Add(DashLabel(entry.Name,19));body.Children.Add(title);
+                var desc=DashLabel(entry.Description,14,"TextSecondary");desc.TextWrapping=TextWrapping.Wrap;
+                desc.Margin=new Thickness(0,6,0,14);body.Children.Add(desc);
+                var actions=new WrapPanel();
+                var add=MakeSecondaryButton(MarketText("+ Növbəyə əlavə et","+ Add to queue","+ В очередь"),14,8);
+                var install=MakeSecondaryButton(MarketText("Quraşdır","Install","Установить")+"  ·  Changan",14,8);
+                install.Style=DarkTheme.CreateButtonStyle(true,10);install.Margin=new Thickness(10,0,0,0);
+                add.Click+=async(s,e)=>await FetchApp(entry,false);
+                install.Click+=async(s,e)=>await FetchApp(entry,true);
+                actions.Children.Add(add);actions.Children.Add(install);body.Children.Add(actions);
+                var card=Surface(body);card.Margin=new Thickness(0,0,8,12);card.Padding=new Thickness(20,16,20,16);
+                if(i++<2)card.BorderBrush=BrushHex("Accent");
+                list.Children.Add(card);
+            }
+            return new ScrollViewer{Content=list,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        }
+        async System.Threading.Tasks.Task FetchApp(StoreEntry entry,bool direct){
+            if(fetching||_isInstalling||_connecting)return;
+            var serial=_selectedSerial;
+            string connect=MarketText("Cihazı qoş və yenidən cəhd et.","Connect the device and retry.","Подключите устройство и повторите.");
+            if(direct&&String.IsNullOrEmpty(serial)){AppendInstallLog(T("TagError"),connect);return;}
+            fetching=true;_overviewHost.IsEnabled=false;
+            try{
+                string selected=null;
+                if(entry.Manual&&entry.Cached==null){
+                    if(MessageBox.Show(this,MarketText("APKMirror-dan APK-nı endir və seç.","Download from APKMirror and select the APK.","Скачайте APK с APKMirror и выберите файл."),entry.Name+" "+entry.Version,MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
+                    System.Diagnostics.Process.Start(entry.Url);
+                    var picker=new Microsoft.Win32.OpenFileDialog{Filter="APK|*.apk",Title=entry.Name+" "+entry.Version};
+                    if(picker.ShowDialog(this)!=true)return;
+                    selected=picker.FileName;
+                }
+                AppendInstallLog(T("TagInfo"),entry.Name+"  ·  "+entry.Source+"  ↓  SHA-256");
+                var file=await System.Threading.Tasks.Task.Run(()=>entry.Fetch(selected));
+                if(!direct){AddSelectedApks(new[]{file});SwitchTab(0);return;}
+                if(serial!=_selectedSerial||_isInstalling||_connecting)throw new InvalidOperationException(connect);
+                if(MessageBox.Show(this,entry.Name+" "+entry.Version+"  →  "+serial+"\n"+MarketText("Changan imzası ilə quraşdırılsın?","Install with the Changan signature?","Установить с подписью Changan?"),T("Market"),MessageBoxButton.YesNo)==MessageBoxResult.Yes && serial==_selectedSerial)
+                    await InstallBatchAsync(file);
+            }catch(Exception ex){AppendInstallLog(T("TagError"),entry.Name+" · "+ex.Message);}
+            finally{fetching=false;_overviewHost.IsEnabled=true;}
+        }
         private void ShowOverview()
         {
             if(_homePage==null||_carName==null)return;
@@ -253,17 +307,7 @@ namespace ChanganApp
             var p=online?_profile:preview?DeviceProfile.Preview():null;
             string model=(_carName.Text??"").Split('·').Last().Trim();
             if(online&&DetectModel(_reportedModel)<0)model=_reportedModel;
-            if(shop){
-                var list=new StackPanel();
-                for(int j=0;j<DeviceProfile.CatalogLinks.GetLength(0);j++){
-                    string url=DeviceProfile.CatalogLinks[j,1];
-                    var link=MakeSecondaryButton(DeviceProfile.CatalogLinks[j,0]+"   ↗",14,12);
-                    link.Margin=new Thickness(0,14,0,0);link.HorizontalContentAlignment=HorizontalAlignment.Left;link.MinHeight=50;link.ToolTip=url;
-                    link.Click+=delegate{try{System.Diagnostics.Process.Start(url);}catch(Exception ex){MessageBox.Show(ex.Message);}};
-                    list.Children.Add(link);
-                }
-                _overviewHost.Child=Surface(list);
-            }
+            if(shop)_overviewHost.Child=BuildMarket();
             if(!home)return;
             bool wide=(ActualWidth>0?ActualWidth:Width)>=1240 && (ActualHeight>0?ActualHeight:Height)>=850;
             var stack=new StackPanel();

@@ -134,6 +134,14 @@ class Smoke {
  ((List<string>)Field("_selectedApkPaths").GetValue(w)).Add(Path.GetFullPath("sample.test"));
  SynchronizationContextSetup();
  Field("_jksPath").SetValue(w,Path.GetFullPath("../cert.jks"));
+ // Store direct install must ignore the unsigned preference and leave the queue intact.
+ ((ComboBox)Field("_quickMode").GetValue(w)).SelectedIndex=2;
+ var storePath=Path.GetFullPath("store-test.apk");
+ File.WriteAllBytes(storePath,bytes);
+ var direct=(Task)Call("InstallBatchAsync",storePath);
+ var storeFrame=new DispatcherFrame();direct.ContinueWith(t=>storeFrame.Continue=false);Dispatcher.PushFrame(storeFrame);direct.Wait();
+ string directLog=((TextBlock)Field("_installLog").GetValue(w)).Text;
+ if(!directLog.Contains("store-test")||!directLog.Contains("Success: 1")||!directLog.Contains("signed")||queue.Count!=1||!queue[0].EndsWith("sample.test"))throw new Exception("Store install: "+directLog);
  foreach(int mode in new[]{4,2,3,1}){
  Environment.SetEnvironmentVariable("CHANGAN_TEST_SIGNED",mode==3?"yes":null);
  ((AppSettings)Field("_settings").GetValue(w)).SigningMode=(InstallSigningMode)mode;

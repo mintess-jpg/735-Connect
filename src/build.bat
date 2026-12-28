@@ -13,7 +13,7 @@ set "ICON=%~dp0app.ico"
   /r:System.Windows.Forms.dll ^
   /r:System.Drawing.dll ^
   /r:System.Core.dll ^
-  /r:System.Net.Http.dll /r:System.Runtime.Serialization.dll /r:System.IO.Compression.FileSystem.dll "%~dp0Updates.cs" "%~dp0UpdatePanel.cs" "%~dp0DeviceProfile.cs" "%~dp0AssemblyInfo.cs" "%~dp0Program.cs" "%~dp0MainWindow.cs" "%~dp0PixelSketch.cs" "%~dp0Dashboard.cs" "%~dp0Intro.cs" "%~dp0SignPromptDialog.cs" "%~dp0InAppApkSigner.cs" "%~dp0Compatibility.cs" "%~dp0ApkLabel.cs" "%~dp0ApkInspector.cs" "%~dp0AppCatalog.cs" "%~dp0FlagIcons.cs" "%~dp0Localization.cs" "%~dp0AppSettings.cs" "%~dp0DarkTheme.cs" "%~dp0Theme.cs"
+  /r:System.Net.Http.dll /r:System.Runtime.Serialization.dll /r:System.IO.Compression.FileSystem.dll "%~dp0Updates.cs" "%~dp0UpdatePanel.cs" "%~dp0DeviceProfile.cs" "%~dp0AssemblyInfo.cs" "%~dp0Program.cs" "%~dp0MainWindow.cs" "%~dp0PixelSketch.cs" "%~dp0Dashboard.cs" "%~dp0Intro.cs" "%~dp0SignPromptDialog.cs" "%~dp0InAppApkSigner.cs" "%~dp0Compatibility.cs" "%~dp0ApkLabel.cs" "%~dp0ApkInspector.cs" "%~dp0AppCatalog.cs" "%~dp0Store.cs" /resource:"%~dp0..\android\assets\store.tsv",store735 "%~dp0FlagIcons.cs" "%~dp0Localization.cs" "%~dp0AppSettings.cs" "%~dp0DarkTheme.cs" "%~dp0Theme.cs"
 
 if %ERRORLEVEL% neq 0 (
     echo Build failed!

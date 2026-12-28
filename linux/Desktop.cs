@@ -274,7 +274,7 @@ namespace ChanganApp
             layout=new Grid{RowDefinitions=new RowDefinitions("72,0,*,136"),ColumnDefinitions=new ColumnDefinitions(Width>=1240?"242,0,*":"218,0,*"),Background=bg,IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(24,0,0,0),VerticalAlignment=VerticalAlignment.Center};
             brand.Children.Add(new Image{Source=Picture("assets/mark.png"),Width=81,Height=27});
-            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.2.1",11,muted));
+            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.3.0-beta.1",11,muted));
             var bar=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto,Auto")};
             Put(bar,brand,0);
             var search=Click("",FindTab);
@@ -324,18 +324,35 @@ namespace ChanganApp
             Put(layout,card,3,1,2);Content=layout;
             console.CaretIndex=journal.Length;
         }
+        string MarketText(string az,string en,string ru){return StoreEntry.Local(config.Lang,az,en,ru);}
+        async Task FetchApp(StoreEntry entry,bool direct){
+            var serial=dev.Serial;
+            string connect=MarketText("Cihazı qoş və yenidən cəhd et.","Connect the device and retry.","Подключите устройство и повторите.");
+            if(direct&&string.IsNullOrEmpty(serial)){Log(connect);return;}
+            string selected=null;
+            if(entry.Manual&&entry.Cached==null){
+                if(await Choose(entry.Name+" "+entry.Version+"\n"+MarketText("APKMirror-dan APK-nı endir və seç.","Download from APKMirror and select the APK.","Скачайте APK с APKMirror и выберите файл."),new[]{"APKMirror ↗"})!=1)return;
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(entry.Url){UseShellExecute=true});
+                selected=(await Pick(false)).FirstOrDefault();if(selected==null)return;
+            }
+            Log(entry.Name+"  ·  "+entry.Source+"  ↓  SHA-256");
+            var file=await Task.Run(()=>entry.Fetch(selected));
+            if(!direct){tab=0;Add(new[]{file});return;}
+            if(serial!=dev.Serial){Log(connect);return;}
+            if(await Choose(entry.Name+" "+entry.Version+"  →  "+serial,new[]{MarketText("Quraşdır","Install","Установить")+" · Changan"})==1&&serial==dev.Serial)await InstallBatch(file);
+        }
         Control Overview(){
             var section=Stack(Label(T(tabs[tab]),Width>=1240?31:27,ink,true));section.Spacing=18;
             if(tab==6){
-                for(int i=0;i<DeviceProfile.CatalogLinks.GetLength(0);i++){
-                    string url=DeviceProfile.CatalogLinks[i,1];
-                    var link=Click(DeviceProfile.CatalogLinks[i,0]+"   ↗",()=>{
-                        try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url){UseShellExecute=true});}
-                        catch(Exception e){Log(e.Message);}
-                    });
-                    link.HorizontalAlignment=HorizontalAlignment.Stretch;link.Height=50;
-                    link.Background=paper;link.HorizontalContentAlignment=HorizontalAlignment.Left;
-                    section.Children.Add(link);
+                int index=0;
+                foreach(var entry in StoreEntry.Read(config.Lang)){
+                    if(index==0||index==2)section.Children.Add(Label(index==0?"735   /   "+MarketText("Bizim tətbiqlər","Our apps","Наши приложения"):MarketText("Digər tətbiqlər","More apps","Другие приложения"),14,accent,true));
+                    var desc=Label(entry.Description,14,muted);desc.TextWrapping=Avalonia.Media.TextWrapping.Wrap;
+                    var card=Card(Stack(Row(Label(entry.Name,19,ink,true),Label(entry.Source+"   /   "+entry.Version,12,muted)),desc,
+                        Row(Btn(MarketText("+ Növbəyə əlavə et","+ Add to queue","+ В очередь"),()=>FetchApp(entry,false)),
+                            Btn(MarketText("Quraşdır","Install","Установить")+"  ·  Changan",()=>FetchApp(entry,true),true))));
+                    if(index++<2)card.BorderBrush=accent;
+                    section.Children.Add(card);
                 }
                 return section;
             }
@@ -507,15 +524,18 @@ namespace ChanganApp
             var cancel=new Button{Content=T("Cancel"),IsCancel=true};cancel.Click+=(s,e)=>dlg.Close(0);list.Children.Add(cancel);
             dlg.Content=Card(list);return await dlg.ShowDialog<int>(this);
         }
-        async Task Install(){
+        Task Install(){return InstallBatch(null);}
+        async Task InstallBatch(string storeFile){
             if(dev.Serial==null)return;
-            int m=mode==0?await Choose(T("PromptQuestion"),methods.Skip(1).Select(T).ToArray()):mode;
+            int m=storeFile!=null?1:mode==0?await Choose(T("PromptQuestion"),methods.Skip(1).Select(T).ToArray()):mode;
             if(m<1||m>4)return;
             int ok=0;
-            foreach(var file in queue.ToArray()){
+            var files=storeFile==null?queue.ToArray():new[]{storeFile};
+            foreach(var file in files){
                 string tmp=Path.Combine(Path.GetTempPath(),"changan-"+Guid.NewGuid().ToString("N")+".apk");
                 try{
                     Log(Path.GetFileName(file)+" · "+T(methods[m]));
+                    await Task.Run(()=>{StoreEntry.Recheck(file);if(storeFile!=null)StoreEntry.Check(Device.Cert,StoreEntry.Cert);});
                     if(m==1||m==3)await Task.Run(()=>Device.Sign(file,tmp));
                     var candidate=m==1||m==3?tmp:file;
                     ApkInfo info;
@@ -530,7 +550,7 @@ namespace ChanganApp
                 }catch(Exception ex){Log(F("InstalledFailed",Path.GetFileName(file),ex.Message));}
                 finally{File.Delete(tmp);}
             }
-            Log(F("SummaryResult",queue.Count,ok,queue.Count-ok));
+            Log(F("SummaryResult",files.Length,ok,files.Length-ok));
         }
         Control Signer(){
             return Stack(Label(T("SignerDropSubtitle"),13,muted),
