@@ -21,7 +21,7 @@ public class Main extends Activity {
  String[] storeRow;boolean storeDirect;Bridge storeBridge;
  protected void onActivityResult(int request,int code,Intent intent){
   super.onActivityResult(request,code,intent);
-  if(request==735){
+  if(request==1735){
    if(code==RESULT_OK&&intent!=null&&intent.getData()!=null&&storeRow!=null&&(!storeDirect||bridge!=null&&bridge==storeBridge))
     installer.read(intent,storeRow,storeDirect);
    storeRow=null;storeBridge=null;return;

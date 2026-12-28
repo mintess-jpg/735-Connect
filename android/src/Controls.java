@@ -34,12 +34,12 @@ final class Controls {
 
  }
  void select(String key,String[] values){
-  new AlertDialog.Builder(m).setTitle("735 Connect").setSingleChoiceItems(values,m.pref.getInt(key,key.equals("lang")?Lang.lang:0),(d,n)->{
+  new Popup(m).setTitle("735 Connect").setSingleChoiceItems(values,m.pref.getInt(key,key.equals("lang")?Lang.lang:0),(d,n)->{
    d.dismiss();
    if(key.equals("model")){
     m.pref.edit().putInt(key,n).putString("modelName",values[n]).apply();m.sketch(m.detected);return;
    }
-   new AlertDialog.Builder(m).setMessage(T("Yenidən başladıqda bağlantı və növbə sıfırlanacaq."))
+   new Popup(m).setMessage(T("Yenidən başladıqda bağlantı və növbə sıfırlanacaq."))
     .setPositiveButton(T("Davam et"),(a,w)->{m.pref.edit().putInt(key,n).apply();m.recreate();})
     .setNegativeButton(T("Ləğv et"),null).show();
   }).show();
@@ -75,7 +75,7 @@ final class Controls {
  }
  void app(String pkg){
   if(!pkg.matches("[a-zA-Z0-9_.]+")||m.bridge==null||i.working)return;
-  new AlertDialog.Builder(m).setTitle(pkg).setItems(new String[]{T("Aç"),T("Tətbiq məlumatı"),T("Ad və ikon · 24 MiB")},(d,n)->{
+  new Popup(m).setTitle(pkg).setItems(new String[]{T("Aç"),T("Tətbiq məlumatı"),T("Ad və ikon · 24 MiB")},(d,n)->{
    if(n==0)run("monkey -p "+pkg+" -c android.intent.category.LAUNCHER 1",null,null);
    if(n==1)run("am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:"+pkg,null,null);
    if(n==2)run("pm path "+pkg,null,pkg);
@@ -108,12 +108,12 @@ final class Controls {
      if(pi==null||!pkg.equals(pi.packageName)){m.post(token,()->i.finish(T("Məlum deyil")));return;}
      ApplicationInfo ai=pi.applicationInfo;ai.sourceDir=ai.publicSourceDir=temp.getPath();
      String label=ai.loadLabel(pm).toString();android.graphics.drawable.Drawable icon=ai.loadIcon(pm);
-     m.post(token,()->{i.finish(pkg);new AlertDialog.Builder(m).setTitle(label).setIcon(icon).setMessage(pkg+"\n"+pi.versionName).setPositiveButton(T("Bağla"),null).show();});
+     m.post(token,()->{i.finish(pkg);new Popup(m).setTitle(label).setIcon(icon).setMessage(pkg+"\n"+pi.versionName).setPositiveButton(T("Bağla"),null).show();});
     }else{
      int pos=response.indexOf("__735_INFO__");
      String msg=pos<0?response.substring(Math.max(0,response.length()-500)):response.substring(pos+12);
      String safe=password.isEmpty()?msg:msg.replace(password,"***");
-     m.post(token,()->{i.finish("ADB");new AlertDialog.Builder(m).setTitle("735 Connect").setMessage(safe).setPositiveButton(T("Bağla"),null).show();});
+     m.post(token,()->{i.finish("ADB");new Popup(m).setTitle("735 Connect").setMessage(safe).setPositiveButton(T("Bağla"),null).show();});
     }
    }catch(Exception e){i.fail(token,link);}finally{if(temp!=null)temp.delete();}
   });

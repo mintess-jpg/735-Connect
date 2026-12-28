@@ -45,7 +45,7 @@ final class Store {
        .setNeutralButton("APKMirror ↗",null).setPositiveButton(local("APK seç","Select APK","Выбрать APK"),(d,n)->{
         try{
          m.storeRow=row;m.storeDirect=direct;m.storeBridge=m.bridge;
-         m.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),735);
+         m.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),1735);
         }catch(Exception e){m.storeRow=null;m.storeBridge=null;m.log(e.toString());}
        }).show();
        choice.getButton(-3).setOnClickListener(v->{

@@ -24,10 +24,16 @@ final class Installer {
  int api;
  boolean working;
  static final int PICK=735,KEY=736;
+ final TextView connection;
  Installer(Main host,LinearLayout root){
   m=host;
   LinearLayout panel=m.panel(root,false,true);
   m.glyph(m.text(panel,Lang.t("APK  /  QURAŞDIRMA"),12,Main.MINT,m.mono),1,Main.MINT);
+  connection=m.text(panel,"",13,Main.MUTED,m.regular);
+  connection.setGravity(android.view.Gravity.CENTER_VERTICAL);connection.setMinHeight(m.dp(44));
+  connection.setBackground(m.box(Main.BG));connection.setPadding(m.dp(12),0,m.dp(12),0);
+  connection.setOnClickListener(v->m.drawer());
+  connection.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
   summary=m.text(panel,Lang.t("Telefondan bir APK seç"),14,Main.TEXT,m.regular);
   sign=new Spinner(m);
   ArrayAdapter<String> modes=new ArrayAdapter<>(m,android.R.layout.simple_spinner_item,new String[]{Lang.t("Orijinal imzanı saxla"),Lang.t("Changan açarı · APK v2"),Lang.t("Öz PKCS#12 açarım · APK v2")});
@@ -57,6 +63,9 @@ final class Installer {
  void note(String s){stage.setVisibility(View.VISIBLE);stage.setText(s);}
  void enable(View v,boolean ok){v.setEnabled(ok);v.setAlpha(ok?1f:.45f);}
  void update(boolean busy){
+  boolean online=m.bridge!=null;
+  connection.setText("●   "+T(online?"USB  /  Qoşuldu":m.selected==null?"USB  /  Ayrıldı":"USB  /  ADB aşkarlandı")+"   ›");
+  connection.setTextColor(online?Main.MINT:Main.MUTED);
   boolean ready=!busy&&!working;
   enable(browse,ready);enable(sign,ready);enable(apps,ready&&m.bridge!=null);
   enable(install,ready&&m.bridge!=null&&apk!=null);
@@ -74,7 +83,7 @@ final class Installer {
 
   if(what==KEY&&m.bridge!=null&&apk!=null){
    EditText input=m.input(Lang.t("Açarın parolu"),true);
-   new AlertDialog.Builder(m).setTitle("PKCS#12 · APK v2").setView(input)
+   new Popup(m).setTitle("PKCS#12 · APK v2").setView(input)
     .setNegativeButton(Lang.t("Ləğv et"),null).setPositiveButton(Lang.t("İmzala və quraşdır"),(d,w)->{
      char[] key=new char[input.length()];input.getText().getChars(0,key.length,key,0);input.setText("");start(uri,key);
     }).show();
@@ -109,7 +118,7 @@ final class Installer {
   for(int i=0;i<labels.length;i++){
    Item item=queue.get(i);labels[i]=(item==current?"✓ ":"")+item.pi.packageName+"  "+item.pi.versionName+"\n"+item.result;
   }
-  new AlertDialog.Builder(m).setTitle(T("Növbə")).setItems(labels,(d,n)->{show(queue.get(n));note(current.result);})
+  new Popup(m).setTitle(T("Növbə")).setItems(labels,(d,n)->{show(queue.get(n));note(current.result);})
    .setNeutralButton(T("Sil"),(d,n)->{
     if(current!=null){queue.remove(current);current.file.delete();show(queue.isEmpty()?null:queue.get(0));idle();}
    }).setNegativeButton(T("Bağla"),null).show();
@@ -210,7 +219,7 @@ final class Installer {
   });
  }
  void report(String text,boolean proceed,boolean stop){
-  AlertDialog.Builder b=new AlertDialog.Builder(m).setTitle(stop?T("Uyğun deyil"):T("Uyğunluq"))
+  Popup b=new Popup(m).setTitle(stop?T("Uyğun deyil"):T("Uyğunluq"))
    .setMessage(text+"\n\n? · "+T("Məlum deyil")).setNegativeButton(T("Bağla"),null);
   if(proceed&&!stop)b.setPositiveButton(T("Davam et"),(d,n)->{if(m.bridge!=null)confirm();});
   b.show();
@@ -219,7 +228,7 @@ final class Installer {
   if(api>0&&info.applicationInfo.minSdkVersion>api){note(Lang.t("Uyğun deyil · avtomobil API ")+api);return;}
   Item target=current;Bridge session=m.bridge;
   int mode=target.direct?1:sign.getSelectedItemPosition();
-  new AlertDialog.Builder(m).setTitle(Lang.t("Avtomobilə quraşdırılsın?"))
+  new Popup(m).setTitle(Lang.t("Avtomobilə quraşdırılsın?"))
    .setMessage(summary.getText()+"\n\n"+(mode==1?Lang.t("Changan açarı ilə imzalanacaq."):mode==2?Lang.t("İmza dəyişəcək. Öz PKCS#12 faylını seç."):Lang.t("Mövcud imza saxlanacaq."))+
     Lang.t("\nEyni paket varsa, yenilənəcək. Yalnız etibar etdiyin APK-nı avtomobil dayananda quraşdır."))
    .setNegativeButton(Lang.t("Ləğv et"),null).setPositiveButton(Lang.t("Davam et"),(d,w)->{
@@ -229,9 +238,24 @@ final class Installer {
  void fail(int token,Bridge link){
   link.close();m.post(token,()->{m.reset();finish(Lang.t("ADB cavab vermədi · yenidən qoşul və siyahını yoxla"));});
  }
+ static final class InstallResult {
+ static boolean confirmed(String output){
+  boolean ok=false;
+  for(String line:output.split("\n")){
+   String value=line.trim();
+   if(value.startsWith("Failure")||value.startsWith("Error")||value.contains("INSTALL_FAILED_")||value.contains("INSTALL_PARSE_FAILED_"))return false;
+   if(value.equals("Success"))ok=true;
+  }
+  return ok;
+ }
+ static <E> boolean remove(java.util.List<E> items,E installed,boolean success){
+  return success&&items.remove(installed);
+ }
+ }
  void start(Uri key,char[] secret){
   if(m.bridge==null||working){Arrays.fill(secret,'\0');return;}
-  Bridge link=m.bridge;String pass=m.pass.getText().toString();File source=apk;
+  Item installing=current;
+  Bridge link=m.bridge;String pass=m.pass.getText().toString();File source=installing.file;
   if(current.direct&&key!=CHANGAN)return;
   String expected=current.hash;
   int min=info.applicationInfo.minSdkVersion;
@@ -259,14 +283,22 @@ final class Installer {
     String output=link.shell("setprop vecentek.model 1; pm install -r '"+remote+"'; rm -f '"+remote+"'",pass,180000);
     String message=Lang.t("Quraşdırma təsdiqlənmədi · siyahını yoxla");
     for(String line:output.split("\n")){
-     if(line.trim().equals("Success"))message=Lang.t("Quraşdırıldı · ")+info.packageName;
      if(line.contains("INSTALL_FAILED_")||line.contains("INSTALL_PARSE_FAILED_")){
       java.util.regex.Matcher err=java.util.regex.Pattern.compile("INSTALL_[A-Z_]+").matcher(line);
       if(err.find())message=Lang.t("Xəta · ")+err.group();
      }
     }
     m.pref.edit().remove("pending").apply();
-    String result=message;m.post(token,()->{current.result=result;finish(result);});
+    boolean success=InstallResult.confirmed(output);
+    String result=success?Lang.t("Quraşdırıldı · ")+installing.pi.packageName:message;
+    m.post(token,()->{
+     installing.result=result;
+     if(InstallResult.remove(queue,installing,success)){
+      installing.file.delete();
+      show(current==installing?(queue.isEmpty()?null:queue.get(0)):current);
+     }
+     finish(result);
+    });
    }catch(Exception|LinkageError e){
     if(transfer)fail(token,link);else m.post(token,()->finish(Lang.t("İmzalama alınmadı · açarı, parolu və APK-nı yoxla")));
    }finally{Arrays.fill(secret,'\0');if(signed!=null)signed.delete();}
@@ -286,6 +318,7 @@ final class Installer {
      LinearLayout panel=m.panel(null,false,true);
      EditText search=m.input(Lang.t("Paket adı ilə axtar"),false);m.add(panel,search,46,0);
      ListView list=new ListView(m);
+     list.setNestedScrollingEnabled(true);
      ArrayAdapter<String> adapter=new ArrayAdapter<>(m,android.R.layout.simple_list_item_1,new ArrayList<>(packages));
      list.setOnItemClickListener((v,view,index,id)->m.controls.app(adapter.getItem(index)));
      list.setAdapter(adapter);m.add(panel,list,320,6);
@@ -299,7 +332,7 @@ final class Installer {
       }
       public void afterTextChanged(android.text.Editable s){}
      });
-     new AlertDialog.Builder(m).setTitle(Lang.t("Tətbiqlər · ")+packages.size()).setView(panel).setPositiveButton(Lang.t("Bağla"),null).show();
+     new Popup(m).setTitle(Lang.t("Tətbiqlər · ")+packages.size()).setView(panel).setPositiveButton(Lang.t("Bağla"),null).show();
     });
    }catch(Exception e){fail(token,link);}
   });
