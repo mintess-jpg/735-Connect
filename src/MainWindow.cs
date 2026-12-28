@@ -104,7 +104,7 @@ namespace ChanganApp
         private Grid _signerPanel;
         private Grid _appsPanel;
         private Grid _toolsPanel;
-        private ScrollViewer _settingsPanel;
+        private Grid _settingsPanel;
 
         // Apps Tab
         private List<InstalledApp> _appsItems = new List<InstalledApp>();
@@ -880,7 +880,7 @@ namespace ChanganApp
                            Foreground='#7A82A0' Margin='0,2,0,0' TextTrimming='CharacterEllipsis'/>
             </StackPanel>
             <Border Grid.Column='2' Background='#1B2138' BorderBrush='#2A3250' BorderThickness='1'
-                    CornerRadius='2' Padding='6,2' VerticalAlignment='Center'
+                    CornerRadius='6' Padding='6,2' VerticalAlignment='Center'
                     Visibility='{Binding BadgeVisibility}'>
                 <TextBlock Text='{Binding Badge}' FontSize='10' FontWeight='Bold' Foreground='#94A3B8'/>
             </Border>
@@ -893,7 +893,7 @@ namespace ChanganApp
        xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ListBoxItem'>
     <Setter Property='HorizontalContentAlignment' Value='Stretch'/>
     <Setter Property='Padding' Value='0'/>
-    <Setter Property='Margin' Value='0,0,8,6'/>
+    <Setter Property='Margin' Value='0,0,0,6'/>
     <Setter Property='Background' Value='Transparent'/>
     <Setter Property='FocusVisualStyle'>
         <Setter.Value>
@@ -901,7 +901,7 @@ namespace ChanganApp
                 <Setter Property='Control.Template'>
                     <Setter.Value>
                         <ControlTemplate>
-                            <Rectangle Margin='-2' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='3' RadiusY='3' SnapsToDevicePixels='True'/>
+                            <Rectangle Margin='-2' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='12' RadiusY='12' SnapsToDevicePixels='True'/>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -912,7 +912,7 @@ namespace ChanganApp
         <Setter.Value>
             <ControlTemplate TargetType='ListBoxItem'>
                 <Border x:Name='bd' Background='#141728' BorderBrush='#232A45'
-                        BorderThickness='1' CornerRadius='9' SnapsToDevicePixels='True'>
+                        BorderThickness='1' CornerRadius='10' SnapsToDevicePixels='True'>
                     <ContentPresenter/>
                 </Border>
                 <ControlTemplate.Triggers>
@@ -950,7 +950,7 @@ namespace ChanganApp
                 Background = BrushHex("#131627"),
                 BorderBrush = BrushHex("#20253E"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(4),
+                CornerRadius = new CornerRadius(Theme.Layout.CardRadius),
                 Padding = new Thickness(18, 12, 18, 12),
                 Margin = new Thickness(0, 0, 0, 12)
             };
@@ -1076,7 +1076,7 @@ namespace ChanganApp
             VirtualizingStackPanel.SetVirtualizationMode(_appsList, VirtualizationMode.Recycling);
             ScrollViewer.SetCanContentScroll(_appsList, true);
             Grid.SetRow(_appsList, 1);
-            var appFrame=Surface(_appsList); appFrame.Padding=new Thickness(5);
+            var appFrame=Surface(_appsList); appFrame.Padding=new Thickness(6);
             Grid.SetRow(appFrame,1);grid.Children.Add(appFrame);
 
             _appsEmptyHint = new TextBlock
@@ -1227,7 +1227,7 @@ namespace ChanganApp
             return grid;
         }
 
-        private ScrollViewer BuildSettingsPanel()
+        private Grid BuildSettingsPanel()
         {
             var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             var stack = new StackPanel();
@@ -1404,7 +1404,7 @@ namespace ChanganApp
             genCard.Child = genStack;
             stack.Children.Add(genCard);
 
-            stack.Children.Add(UpdateControls());
+            var updates=Surface(UpdateControls());
             // Diagnostics Card
             var diagCard = new Border
             {
@@ -1452,7 +1452,7 @@ namespace ChanganApp
             diagStack.Children.Add(diagRow);
 
             diagCard.Child = diagStack;
-            stack.Children.Add(diagCard);
+
 
             // USB Debugging Guide Card
             var guideCard = new Border
@@ -1469,12 +1469,11 @@ namespace ChanganApp
             guideStack.Children.Add(_guideHeader);
             guideStack.Children.Add(_guideBody);
             guideCard.Child = guideStack;
-            stack.Children.Add(guideCard);
+
 
             // Keep the text clear of the 8 px scrollbar instead of running under it.
             stack.Margin = new Thickness(0, 0, 8, 0);
-            BuildThemePage(scroll,stack);
-            return scroll;
+            return BuildThemePage(scroll,stack,updates,diagCard,guideCard);
         }
 
         // ============================================================ UI CONTROLS HELPERS
@@ -1667,7 +1666,7 @@ namespace ChanganApp
                 Background = BrushHex("#090A12"),
                 BorderBrush = BrushHex("#20253E"),
                 BorderThickness = new Thickness(Theme.Layout.Hairline),
-                CornerRadius = new CornerRadius(Theme.Layout.ControlRadius),
+                CornerRadius = new CornerRadius(Theme.Layout.CardRadius),
                 Padding = new Thickness(14, 10, 14, 12)
             };
             var g = new Grid();
@@ -1796,7 +1795,20 @@ namespace ChanganApp
             left.Children.Add(desc);
             Grid.SetColumn(left, 0);
 
+            row.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+            row.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+            var field=(FrameworkElement)rightControl;
+            field.VerticalAlignment=VerticalAlignment.Center;
             Grid.SetColumn(rightControl, 1);
+            row.SizeChanged+=delegate{
+                bool narrow=row.ActualWidth<520;
+                Grid.SetColumnSpan(left,narrow?2:1);
+                Grid.SetRow(field,narrow?1:0);
+                Grid.SetColumn(field,narrow?0:1);
+                Grid.SetColumnSpan(field,narrow?2:1);
+                field.HorizontalAlignment=narrow?HorizontalAlignment.Left:HorizontalAlignment.Right;
+                left.Margin=new Thickness(0,0,0,narrow?8:0);
+            };
             row.Children.Add(left);
             row.Children.Add(rightControl);
             return row;
@@ -1917,7 +1929,12 @@ namespace ChanganApp
             _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3);
 
             _systemCaption.Text=_settings.Language=="az"?"SİSTEM":_settings.Language=="ru"?"СИСТЕМА":"SYSTEM";
-            _searchShortcut.Content="⌕    "+(_settings.Language=="az"?"Axtar":_settings.Language=="ru"?"Поиск":"Search")+"        Ctrl K";
+            var searchText=new TextBlock();
+            searchText.Inlines.Add("⌕    "+(_settings.Language=="az"?"Axtar":_settings.Language=="ru"?"Поиск":"Search")+"       ");
+            var keyBrush=BrushHex("TextPrimary").Clone();keyBrush.Opacity=.60;
+            searchText.Inlines.Add(new System.Windows.Documents.Run("Ctrl+K"){Foreground=keyBrush,FontWeight=FontWeights.Normal,FontSize=12});
+            _searchShortcut.Content=searchText;
+            RefreshSettingsLabels();
             _headerLocale.Text=_settings.Language.ToUpperInvariant()+"      "; _railTitle.Text=T("Rail");_tabTexts[5].Text=T("Overview"); _tabTexts[6].Text=T("Market");
             _tabTexts[0].Text = T("TabInstall");
             _tabTexts[1].Text = T("TabSigner");
@@ -3331,8 +3348,8 @@ namespace ChanganApp
             rect.SetValue(Shape.StrokeProperty, BrushHex("#38BDF8"));
             rect.SetValue(Shape.StrokeThicknessProperty, 1.5);
             rect.SetValue(Shape.StrokeDashArrayProperty, new DoubleCollection(new double[] { 2, 2 }));
-            rect.SetValue(Rectangle.RadiusXProperty, 4.0);
-            rect.SetValue(Rectangle.RadiusYProperty, 4.0);
+            rect.SetValue(Rectangle.RadiusXProperty, 12.0);
+            rect.SetValue(Rectangle.RadiusYProperty, 12.0);
             rect.SetValue(FrameworkElement.MarginProperty, new Thickness(-3));
 
             var template = new ControlTemplate(typeof(Control));

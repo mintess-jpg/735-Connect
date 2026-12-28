@@ -107,7 +107,7 @@ namespace ChanganApp
                             Background='{TemplateBinding Background}'
                             BorderBrush='{TemplateBinding BorderBrush}'
                             BorderThickness='{TemplateBinding BorderThickness}'
-                            CornerRadius='9'
+                            CornerRadius='10'
                             SnapsToDevicePixels='True'>
                         <ScrollViewer x:Name='PART_ContentHost'
                                       Focusable='False'
@@ -144,7 +144,7 @@ namespace ChanganApp
                     <Setter Property='Control.Template'>
                         <Setter.Value>
                             <ControlTemplate>
-                                <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='3' RadiusY='3'/>
+                                <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='12' RadiusY='12'/>
                             </ControlTemplate>
                         </Setter.Value>
                     </Setter>
@@ -158,7 +158,7 @@ namespace ChanganApp
                         <Border x:Name='chkBox'
                                 Width='16'
                                 Height='16'
-                                CornerRadius='9'
+                                CornerRadius='10'
                                 Background='{StaticResource ControlBg}'
                                 BorderBrush='#2E3757'
                                 BorderThickness='1'
@@ -211,7 +211,7 @@ namespace ChanganApp
                     <Setter Property='Control.Template'>
                         <Setter.Value>
                             <ControlTemplate>
-                                <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='3' RadiusY='3'/>
+                                <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='12' RadiusY='12'/>
                             </ControlTemplate>
                         </Setter.Value>
                     </Setter>
@@ -269,7 +269,7 @@ namespace ChanganApp
                 <ControlTemplate TargetType='ComboBoxItem'>
                     <Border x:Name='itemBd'
                             Background='{TemplateBinding Background}'
-                            CornerRadius='2'
+                            CornerRadius='6'
                             Padding='{TemplateBinding Padding}'
                             Margin='2,1'
                             SnapsToDevicePixels='True'>
@@ -299,7 +299,7 @@ namespace ChanganApp
                     Background='{TemplateBinding Background}'
                     BorderBrush='{TemplateBinding BorderBrush}'
                     BorderThickness='{TemplateBinding BorderThickness}'
-                    CornerRadius='9'
+                    CornerRadius='10'
                     SnapsToDevicePixels='True'/>
             <Path x:Name='arrow'
                   Data='M 0 0 L 4 4 L 8 0'
@@ -371,7 +371,7 @@ namespace ChanganApp
                                         Background='{StaticResource ControlBg}'
                                         BorderBrush='{StaticResource ControlBorder}'
                                         BorderThickness='1'
-                                        CornerRadius='9'
+                                        CornerRadius='10'
                                         Margin='0,4,0,4'
                                         Padding='4'>
                                     <ScrollViewer SnapsToDevicePixels='True' CanContentScroll='True'>
@@ -411,7 +411,7 @@ namespace ChanganApp
                     <Border Background='{TemplateBinding Background}'
                             BorderBrush='{TemplateBinding BorderBrush}'
                             BorderThickness='1'
-                            CornerRadius='9'
+                            CornerRadius='10'
                             Padding='4'>
                         <StackPanel IsItemsHost='True' KeyboardNavigation.DirectionalNavigation='Cycle'/>
                     </Border>
@@ -429,7 +429,7 @@ namespace ChanganApp
                 <ControlTemplate TargetType='MenuItem'>
                     <Border x:Name='miBd'
                             Background='Transparent'
-                            CornerRadius='2'
+                            CornerRadius='6'
                             Padding='{TemplateBinding Padding}'>
                         <ContentPresenter ContentSource='Header'
                                           RecognizesAccessKey='True'
@@ -472,7 +472,7 @@ namespace ChanganApp
                     <Border Background='{TemplateBinding Background}'
                             BorderBrush='{TemplateBinding BorderBrush}'
                             BorderThickness='1'
-                            CornerRadius='9'
+                            CornerRadius='10'
                             Padding='9,6'
                             MaxWidth='420'>
                         <ContentPresenter/>
@@ -551,7 +551,7 @@ namespace ChanganApp
                 <Setter Property='Control.Template'>
                     <Setter.Value>
                         <ControlTemplate>
-                            <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='4' RadiusY='4' SnapsToDevicePixels='True'/>
+                            <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='13' RadiusY='13' SnapsToDevicePixels='True'/>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -609,7 +609,7 @@ namespace ChanganApp
                 <Setter Property='Control.Template'>
                     <Setter.Value>
                         <ControlTemplate>
-                            <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='4' RadiusY='4' SnapsToDevicePixels='True'/>
+                            <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='13' RadiusY='13' SnapsToDevicePixels='True'/>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>

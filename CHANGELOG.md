@@ -2,6 +2,10 @@
 
 ## v2.2.1 · Windows, Linux & Android
 
+- **EN** — Settings scroll above the fixed terminal. Improved theme spacing, rounded corners and app list layout. Search now matches the app theme and displays Ctrl+K clearly.
+- **AZ** — Ayarlar sabit terminalın üstündə sürüşür. Mövzu düymələrinin arasındakı boşluqlar, yuvarlaq künclər və tətbiqlər siyahısı düzəldildi. Axtarış aktiv mövzuya uyğunlaşır və Ctrl+K aydın görünür.
+- **RU** — Настройки прокручиваются над фиксированным терминалом. Исправлены отступы, скругления и список приложений. Поиск учитывает тему, сочетание Ctrl+K отображается корректно.
+
 - **EN** — The desktop sidebar now shows USB status, device selection, Refresh, Check and Connect or Disconnect. Refresh respects a manual disconnect. APK Installer, Apps and Vehicle Tools use the full workspace. The terminal stays at the same height across all seven tabs.
 - **AZ** — Kompüterdə USB statusu, cihaz seçimi, Yenilə, Yoxla və Qoşul/Ayır sol menyudadır. Əl ilə ayrıldıqdan sonra siyahını yeniləmək cihazı yenidən qoşmur. APK quraşdırma, Tətbiqlər və Avto alətlər tam enə açılır. Terminalın hündürlüyü yeddi bölmədə eynidir.
 - **RU** — В боковой панели ПК доступны состояние USB, выбор устройства, обновление списка, проверка, подключение и отключение. После ручного отключения обновление списка не восстанавливает соединение. Установка APK, приложения и инструменты используют всю ширину. Высота терминала одинакова во всех семи разделах.

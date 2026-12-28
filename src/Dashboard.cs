@@ -80,30 +80,71 @@ namespace ChanganApp
         private string _reportedModel;
         private bool demo;
         private void QuickFind(){
-            var box=new TextBox{Margin=new Thickness(12),MinHeight=36,VerticalContentAlignment=VerticalAlignment.Center};
-            var list=new ListBox{Margin=new Thickness(12,0,12,12)};
-            var panel=new DockPanel();DockPanel.SetDock(box,Dock.Top);panel.Children.Add(box);panel.Children.Add(list);
-            var dialog=new Window{Owner=this,Title="735 Connect · Ctrl+K",Width=400,Height=355,
-                Background=BrushHex("Bg"),Content=panel,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+            string title=_settings.Language=="az"?"Bölmə axtar":_settings.Language=="ru"?"Поиск раздела":"Find a section";
+            var shell=Surface(null);
+            shell.Padding=new Thickness(16);
+            shell.CornerRadius=new CornerRadius(22);
+            var dialog=new Window{Owner=this,Title=title,Width=Math.Min(472,SystemParameters.WorkArea.Width),
+                Height=Math.Min(498,SystemParameters.WorkArea.Height),WindowStyle=WindowStyle.None,
+                ResizeMode=ResizeMode.NoResize,AllowsTransparency=true,ShowInTaskbar=false,
+                Background=Brushes.Transparent,Content=shell,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+            var panel=new DockPanel();shell.Child=panel;
+            var header=new DockPanel{Margin=new Thickness(4,0,0,14),Background=Brushes.Transparent};
+            var close=MakeSecondaryButton("×",8,3);close.Width=34;close.Height=34;close.FontSize=20;close.ToolTip="Esc";
+            close.Click+=delegate{dialog.Close();};DockPanel.SetDock(close,Dock.Right);header.Children.Add(close);
+            var shortcut=DashLabel("Ctrl+K",12,"TextSecondary",true);
+            shortcut.Margin=new Thickness(0,0,16,0);DockPanel.SetDock(shortcut,Dock.Right);header.Children.Add(shortcut);
+            header.Children.Add(BrandMark());
+            var caption=DashLabel(title,18);caption.Margin=new Thickness(14,0,0,0);header.Children.Add(caption);
+            header.MouseLeftButtonDown+=delegate{dialog.DragMove();};
+            DockPanel.SetDock(header,Dock.Top);panel.Children.Add(header);
+            var box=new TextBox{MinHeight=44,FontSize=15,VerticalContentAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,0,12)};
+            System.Windows.Automation.AutomationProperties.SetName(box,title);
+            DockPanel.SetDock(box,Dock.Top);panel.Children.Add(box);
+            var results=new Grid();panel.Children.Add(results);
+            var list=new ListBox{Background=Brushes.Transparent,BorderThickness=new Thickness(0),Padding=new Thickness(0),
+                ItemContainerStyle=(Style)LoadXamlObject(AppRowStyleXaml)};
+            ScrollViewer.SetHorizontalScrollBarVisibility(list,ScrollBarVisibility.Disabled);
+            results.Children.Add(list);
+            var empty=DashLabel(_settings.Language=="az"?"Bölmə tapılmadı":_settings.Language=="ru"?"Раздел не найден":"No matching sections",14,"TextSecondary");
+            empty.HorizontalAlignment=HorizontalAlignment.Center;results.Children.Add(empty);
+            Action go=delegate{var item=list.SelectedItem as ListBoxItem;if(item!=null){dialog.Close();SwitchTab((int)item.Tag);}};
             Action filter=delegate{
                 list.Items.Clear();
-                foreach(int i in new[]{5,0,6,1,2,3,4})if(_tabTexts[i].Text.IndexOf(box.Text,StringComparison.CurrentCultureIgnoreCase)>=0)
-                    list.Items.Add(new ListBoxItem{Content=_tabTexts[i].Text,Tag=i,Padding=new Thickness(8)});
+                foreach(int i in new[]{5,0,6,1,2,3,4}){
+                    string label=_tabTexts[i].Text;
+                    if(label.IndexOf(box.Text.Trim(),StringComparison.CurrentCultureIgnoreCase)<0)continue;
+                    var row=new DockPanel{Height=40,Margin=new Thickness(14,0,14,0)};
+                    var icon=new System.Windows.Shapes.Path{Data=Geometry.Parse(DeviceProfile.LineIcons[i]),Width=17,Height=17,
+                        Stretch=Stretch.Uniform,Stroke=BrushHex("Accent"),StrokeThickness=1.5,Margin=new Thickness(0,0,14,0)};
+                    row.Children.Add(icon);
+                    var hint=DashLabel(i<5?"Ctrl+"+(i+1):"→",12,"TextSecondary",true);
+                    DockPanel.SetDock(hint,Dock.Right);row.Children.Add(hint);row.Children.Add(DashLabel(label,14));
+                    var item=new ListBoxItem{Content=row,Tag=i,Style=list.ItemContainerStyle,Margin=new Thickness(0,0,0,6)};
+                    System.Windows.Automation.AutomationProperties.SetName(item,label);
+                    item.MouseLeftButtonUp+=delegate{list.SelectedItem=item;go();};list.Items.Add(item);
+                }
                 list.SelectedIndex=list.Items.Count>0?0:-1;
+                empty.Visibility=list.Items.Count==0?Visibility.Visible:Visibility.Collapsed;
             };
-            Action go=delegate{var item=list.SelectedItem as ListBoxItem;if(item!=null){dialog.Close();SwitchTab((int)item.Tag);}};
             box.TextChanged+=delegate{filter();};filter();
-            list.MouseDoubleClick+=delegate{go();};
             dialog.PreviewKeyDown+=(s,e)=>{
                 if(e.Key==System.Windows.Input.Key.Escape)dialog.Close();
-                else if(e.Key==System.Windows.Input.Key.Enter)go();
-                else if(e.Key==System.Windows.Input.Key.Down){list.SelectedIndex=Math.Min(list.Items.Count-1,list.SelectedIndex+1);e.Handled=true;}
-                else if(e.Key==System.Windows.Input.Key.Up && list.Items.Count>0){list.SelectedIndex=Math.Max(0,list.SelectedIndex-1);e.Handled=true;}
+                else if(e.Key==System.Windows.Input.Key.Enter && !close.IsKeyboardFocused)go();
+                else if(e.Key==System.Windows.Input.Key.Down||e.Key==System.Windows.Input.Key.Up){
+                    if(list.Items.Count>0){
+                        list.SelectedIndex=Math.Max(0,Math.Min(list.Items.Count-1,list.SelectedIndex+(e.Key==System.Windows.Input.Key.Down?1:-1)));
+                        list.ScrollIntoView(list.SelectedItem);
+                    }
+                }else return;
+                e.Handled=true;
             };
             dialog.Loaded+=delegate{box.Focus();};dialog.ShowDialog();
         }
-        private bool _showThemes;
-        private Button _generalButton, _themesButton;
+        private int _settingsIndex;
+        private Button[] _settingsButtons;
+        private FrameworkElement[] _settingsViews;
+        private ScrollViewer _settingsScroll;
         private ComboBox _modelPicker, _quickMode;
         private TextBlock _methodTitle;
         private InstallSigningMode CurrentMode { get { return (InstallSigningMode)_quickMode.SelectedIndex; } }
@@ -438,37 +479,55 @@ namespace ChanganApp
             }
         }
 
-        private void SelectSettingsPage(bool themes)
+        private void RefreshSettingsLabels()
         {
-            _showThemes=themes;
-            _general.Visibility=themes ? Visibility.Collapsed : Visibility.Visible;
-            _appearance.Visibility=themes ? Visibility.Visible : Visibility.Collapsed;
-            _generalButton.Foreground=BrushHex(themes ? "TextSecondary" : "Accent");
-            _themesButton.Foreground=BrushHex(themes ? "Accent" : "TextSecondary");
+            if(_settingsButtons==null)return;
+            bool az=_settings.Language=="az",ru=_settings.Language=="ru";
+            string[] labels={T("BackGeneral"),T("Themes"),az?"Yeniləmələr":ru?"Обновления":"Updates",
+                az?"Diaqnostika":ru?"Диагностика":"Diagnostics",az?"USB təlimatı":ru?"Инструкция USB":"USB guide"};
+            for(int i=0;i<labels.Length;i++)_settingsButtons[i].Content=labels[i];
         }
 
-        private void BuildThemePage(ScrollViewer scroll,StackPanel stack)
+        private void SelectSettingsPage(int index)
+        {
+            _settingsIndex=index;
+            for(int i=0;i<_settingsButtons.Length;i++){
+                _settingsButtons[i].Foreground=BrushHex(i==index?"Accent":"TextPrimary");
+                _settingsButtons[i].Background=BrushHex(i==index?"AccentSoft":"Surface");
+                _settingsViews[i].Visibility=i==index?Visibility.Visible:Visibility.Collapsed;
+            }
+            _settingsScroll.ScrollToTop();
+        }
+
+        private Grid BuildThemePage(ScrollViewer scroll,StackPanel stack,Border updates,Border diagnostics,Border guide)
         {
             _general=stack;
-            var pages=new Grid();
+            _settingsScroll=scroll;
+            var pages=new Grid{ClipToBounds=true};
             pages.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(190)});
             pages.ColumnDefinitions.Add(new ColumnDefinition());
             var menu=new StackPanel();
-            var pageTitle=Caption("TabSettings");pageTitle.Margin=new Thickness(0,0,0,15);menu.Children.Add(pageTitle);
-            _generalButton=MakeSecondaryButton(T("BackGeneral"),16,7);
-            _themesButton=MakeSecondaryButton(T("Themes"),16,7);
-            _themesButton.Margin=new Thickness(0,8,0,0);
-            _generalButton.HorizontalAlignment=_themesButton.HorizontalAlignment=HorizontalAlignment.Stretch;
-            _generalButton.Click+=(s,e)=>SelectSettingsPage(false);
-            _themesButton.Click+=(s,e)=>SelectSettingsPage(true);
-            menu.Children.Add(_generalButton);menu.Children.Add(_themesButton);
-            var rail=Surface(menu);rail.VerticalAlignment=VerticalAlignment.Top;rail.Margin=new Thickness(0,0,12,0);
-            pages.Children.Add(rail);Grid.SetColumn(stack,1);pages.Children.Add(stack);
+            _settingsButtons=new Button[5];
+            for(int i=0;i<_settingsButtons.Length;i++){
+                int index=i;
+                var button=MakeSecondaryButton("",10,8);
+                button.HorizontalAlignment=HorizontalAlignment.Stretch;
+                button.HorizontalContentAlignment=HorizontalAlignment.Left;
+                button.Margin=new Thickness(0,i==0?0:6,0,0);
+                button.Click+=delegate{SelectSettingsPage(index);};
+                _settingsButtons[i]=button;menu.Children.Add(button);
+            }
+            RefreshSettingsLabels();
+            var rail=Surface(menu);rail.Padding=new Thickness(9);rail.VerticalAlignment=VerticalAlignment.Top;rail.Margin=new Thickness(0,0,12,0);
+            pages.Children.Add(rail);
             _appearance=new StackPanel();
-            Grid.SetColumn(_appearance,1);pages.Children.Add(_appearance);
+            _settingsViews=new FrameworkElement[]{_general,_appearance,updates,diagnostics,guide};
+            var views=new Grid{Margin=new Thickness(0,0,6,12)};
+            foreach(var view in _settingsViews){view.VerticalAlignment=VerticalAlignment.Top;views.Children.Add(view);}
+            scroll.Content=views;Grid.SetColumn(scroll,1);pages.Children.Add(scroll);
             var body=new StackPanel();
             body.Children.Add(MakeSettingRow(out _themeLabel,out _themeDesc,_themeCombo));
-            var title=Caption("AccentColor");title.Margin=new Thickness(0,16,0,10);
+            var title=Caption("AccentColor");title.Margin=new Thickness(0,4,0,10);
             body.Children.Add(title);
             var swatches=new WrapPanel();
             foreach (string key in Theme.Accents)
@@ -502,14 +561,16 @@ namespace ChanganApp
                     _settings.Save(_baseDir);ApplyThemeChange();
                 }catch{MessageBox.Show(this,"Invalid settings JSON");}
             };
+            hex.Margin=apply.Margin=import.Margin=new Thickness(0,0,10,8);
+            row.Margin=new Thickness(0,2,0,8);
             row.Children.Add(import);body.Children.Add(row);
             var sample=MakeCheckBox(demo);sample.Content="Demo · Android 9";
             sample.Click+=delegate{demo=sample.IsChecked==true;SwitchTab(5);};
             body.Children.Add(sample);
             var intro=MakeCheckBox(_settings.Intro);intro.Content=T("StartupAnimation");
-            intro.Margin=new Thickness(0,8,0,18);
+            sample.Margin=new Thickness(0,0,0,6);
             intro.Click+=(s,e)=>{_settings.Intro=intro.IsChecked==true;_settings.Save(_baseDir);};
-            var motionRow=new DockPanel {Margin=new Thickness(0,4,0,12)};
+            var motionRow=new DockPanel {Margin=new Thickness(0,0,0,16)};
             var play=MakeSecondaryButton(T("PlayIntro"),12,6);
             play.Click+=(sender,args)=>PlayIntro();
             DockPanel.SetDock(play,Dock.Right);
@@ -532,8 +593,8 @@ namespace ChanganApp
             RenderOptions.SetBitmapScalingMode(_preview,BitmapScalingMode.NearestNeighbor);
             body.Children.Add(_preview);
             _appearance.Children.Add(Surface(body));
-            SelectSettingsPage(_showThemes);
-            scroll.Content=pages;
+            SelectSettingsPage(_settingsIndex);
+            return pages;
         }
 
         private UIElement BrandMark()

@@ -170,24 +170,53 @@ namespace ChanganApp
         bool demo;
         int lastTab=-1;
         async void FindTab(){
-            var box=new TextBox{Watermark="Ctrl+K"};
-            var list=new ListBox{Height=310};
-            var dialog=new Window{Title="735 Connect · Ctrl+K",Width=390,Height=410,Background=bg,WindowStartupLocation=WindowStartupLocation.CenterOwner};
-            var panel=Stack(box,list);panel.Margin=new Thickness(14);dialog.Content=panel;
-            Action filter=delegate{
-                list.ItemsSource=tabs.Select(T).Where(x=>x.IndexOf(box.Text??"",StringComparison.CurrentCultureIgnoreCase)>=0).ToArray();
-                list.SelectedIndex=0;
+            string title=config.Lang=="az"?"Bölmə axtar":config.Lang=="ru"?"Поиск раздела":"Find a section";
+            var dialog=new Window{Title=title,Width=472,Height=498,CanResize=false,ShowInTaskbar=false,
+                SystemDecorations=SystemDecorations.None,Background=Brushes.Transparent,
+                TransparencyLevelHint=new[]{WindowTransparencyLevel.Transparent},WindowStartupLocation=WindowStartupLocation.CenterOwner};
+            var box=new TextBox{Watermark=title,MinHeight=44,CornerRadius=new CornerRadius(10),Background=bg,Foreground=ink};
+            var header=new Grid{ColumnDefinitions=new ColumnDefinitions("Auto,*,Auto,Auto"),Height=36};
+            Put(header,new Image{Source=Picture("assets/mark.png"),Width=81,Height=27,Margin=new Thickness(4,0,14,0)},0);
+            Put(header,Label(title,18,ink,true),0,1);Put(header,Label( "Ctrl+K    ",12,muted),0,2);
+            var close=new Button{Content="×",CornerRadius=new CornerRadius(10),Background=bg,Foreground=ink,FontSize=19,Width=34,Height=34,HorizontalContentAlignment=HorizontalAlignment.Center};
+            close.Click+=delegate{dialog.Close();};Put(header,close,0,3);
+            header.PointerPressed+=(s,e)=>{if(e.GetCurrentPoint(header).Properties.IsLeftButtonPressed)dialog.BeginMoveDrag(e);};
+            var rows=new StackPanel{Spacing=6};
+            var panel=Stack(header,box,rows);panel.Spacing=12;
+            dialog.Content=new Border{Background=paper,BorderBrush=rule,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(22),Padding=new Thickness(16),Child=panel};
+            var matches=new List<int>();
+            int cursor=0;
+            Action paint=delegate{
+                for(int j=0;j<matches.Count;j++){
+                    var row=(Button)rows.Children[j];
+                    row.Background=j==cursor?new SolidColorBrush(((ISolidColorBrush)accent).Color,.15):bg;
+                    row.BorderBrush=j==cursor?accent:rule;
+                }
             };
-            Action go=delegate{
-                int i=Array.IndexOf(tabs.Select(T).ToArray(),list.SelectedItem as string);
-                if(i>=0){dialog.Close();tab=i;Draw();}
+            Action<int> go=i=>{dialog.Close();tab=i;Draw();};
+            Action filter=delegate{
+                cursor=0;matches.Clear();rows.Children.Clear();
+                foreach(int i in new[]{5,0,6,1,2,3,4}){
+                    if(T(tabs[i]).IndexOf((box.Text??"").Trim(),StringComparison.CurrentCultureIgnoreCase)<0)continue;
+                    matches.Add(i);
+                    var content=new Grid{ColumnDefinitions=new ColumnDefinitions("Auto,*,Auto")};
+                    Put(content,Glyph(i,accent),0);Put(content,Label("    "+T(tabs[i]),14),0,1);
+                    Put(content,Label(i<5?"Ctrl+"+(i+1):"→",12,muted),0,2);
+                    var b=new Button{Content=content,Height=42,CornerRadius=new CornerRadius(10),BorderThickness=new Thickness(1),
+                        HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch};
+                    b.Click+=delegate{go(i);};rows.Children.Add(b);
+                }
+                if(matches.Count==0)rows.Children.Add(Label(config.Lang=="az"?"Bölmə tapılmadı":config.Lang=="ru"?"Раздел не найден":"No matching sections",14,muted));
+                paint();
             };
             box.TextChanged+=delegate{filter();};filter();
-            list.DoubleTapped+=delegate{go();};
             dialog.KeyDown+=(s,e)=>{
                 if(e.Key==Key.Escape)dialog.Close();
-                if(e.Key==Key.Enter)go();
-                if(e.Key==Key.Down && box.IsFocused)list.Focus();
+                else if(matches.Count>0 && e.Key==Key.Enter && box.IsFocused)go(matches[cursor]);
+                else if(matches.Count>0 && (e.Key==Key.Down||e.Key==Key.Up)){
+                    cursor=Math.Clamp(cursor+(e.Key==Key.Down?1:-1),0,matches.Count-1);paint();box.Focus();
+                }else return;
+                e.Handled=true;
             };
             dialog.Opened+=delegate{box.Focus();};
             await dialog.ShowDialog(this);
@@ -240,7 +269,7 @@ namespace ChanganApp
             Resources["CheckBoxCheckBackgroundFillChecked"]=accent;
             Resources["CheckBoxCheckBackgroundStrokeChecked"]=accent;
             Resources["CheckBoxCheckGlyphForegroundChecked"]=onAccent;
-            Resources["ControlCornerRadius"]=new CornerRadius(9);
+            Resources["ControlCornerRadius"]=new CornerRadius(10);
             var chrome=light?paper:ColorOf(config.Oled?"#000000":"#17181B");
             layout=new Grid{RowDefinitions=new RowDefinitions("72,0,*,136"),ColumnDefinitions=new ColumnDefinitions(Width>=1240?"242,0,*":"218,0,*"),Background=bg,IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(24,0,0,0),VerticalAlignment=VerticalAlignment.Center};
@@ -248,7 +277,11 @@ namespace ChanganApp
             brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.2.1",11,muted));
             var bar=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto,Auto")};
             Put(bar,brand,0);
-            var search=Click("⌕    "+(config.Lang=="az"?"Axtar":config.Lang=="ru"?"Поиск":"Search")+"        Ctrl K",FindTab);
+            var search=Click("",FindTab);
+            var keyHint=Label("Ctrl+K",12,ink);keyHint.Opacity=.60;
+            var searchLabel=Label("⌕    "+(config.Lang=="az"?"Axtar":config.Lang=="ru"?"Поиск":"Search"),14,ink,true);
+            var searchRow=new StackPanel{Orientation=Orientation.Horizontal,Spacing=24};
+            searchRow.Children.Add(searchLabel);searchRow.Children.Add(keyHint);search.Content=searchRow;
             Put(bar,search,0,1);var lang=Label("      "+config.Lang.ToUpperInvariant()+"       ",12,muted);Put(bar,lang,0,2);
             Put(layout,new Border{Child=bar,Background=chrome,BorderBrush=rule,BorderThickness=new Thickness(0,0,0,1)},0,0,3);
             var menu=new StackPanel{Margin=new Thickness(14,24,14,0)};
@@ -266,7 +299,7 @@ namespace ChanganApp
             Put(layout,edge,2,0);Grid.SetRowSpan(edge,2);
             Control body=tab>=5?Overview():tab==0?InstallView():tab==1?Signer():tab==2?Apps():tab==3?Tools():Settings();
             if(tab==0)body=Stack(Label(T("TabInstall"),27,ink,true),Card(body));
-            Control page=tab==2?body:new ScrollViewer{Content=body};
+            Control page=tab==2||tab==4?body:new ScrollViewer{Content=body};
             if(tab>0&&tab<5){
                 var frame=new Grid{RowDefinitions=new RowDefinitions("Auto,*")};
                 var heading=Label(T(tabs[tab]),27,ink,true);heading.Margin=new Thickness(0,0,0,16);
@@ -571,9 +604,9 @@ namespace ChanganApp
             var order=Select(new[]{T("AppsSortName"),T("AppsSortPackage"),T("AppsSortSystem")},sort,i=>{sort=i;Filter();});
             var sys=Tick(T("AppsShowSystem"),system,v=>system=v);
             sys.Click+=async(s,e)=>await Execute(LoadApps);
-            appList=new ListBox{Background=bg,MinHeight=62};
+            appList=new ListBox{Background=Brushes.Transparent,BorderThickness=new Thickness(0),MinHeight=62};
             Filter();Put(body,Stack(Row(Btn(T("RefreshDevices"),LoadApps,true),sys),search,order),0);
-            Put(body,appList,1);
+            Put(body,new Border{Background=bg,CornerRadius=new CornerRadius(10),Padding=new Thickness(6),Margin=new Thickness(0,10,0,0),Child=appList},1);
             var actions=new WrapPanel{Margin=new Thickness(0,8,0,0)};
             var keys=new[]{"AppLaunch","AppForceStop","AppClearData","AppInfo","AppCopyPackage","AppExport"};
             for(int j=0;j<keys.Length;j++){
@@ -620,6 +653,7 @@ namespace ChanganApp
             using(var dest=await file.OpenWriteAsync())using(var writer=new StreamWriter(dest)){dest.SetLength(0);await writer.WriteAsync(report);}
             Log(file.Name);
         }
+        int settingsPage;
         Control Settings(){
             string[] languages={"az","ru","en"};int lang=Math.Max(0,Array.IndexOf(languages,config.Lang));
             int color=Math.Max(0,Array.IndexOf(colors,config.Accent)),car=Array.IndexOf(Models,config.Vehicle)+1;
@@ -627,24 +661,40 @@ namespace ChanganApp
             var hex=new TextBox{Watermark="#RRGGBB",MaxLength=7,Text=(config.Accent??"").StartsWith("#")?config.Accent:""};
             int preferred=config.Mode;
             var password=new TextBox{PasswordChar='●',Text=config.Password};
-            var grid=new Grid{ColumnDefinitions=new ColumnDefinitions("*,*")};
+            var grid=new Grid{ColumnDefinitions=new ColumnDefinitions("178,*"),RowDefinitions=new RowDefinitions("*,Auto")};
             var left=Stack(Label(T("SettingsGeneralHeader"),13,accent,true),Label(T("LanguageLabel")),
                 Select(new[]{"Azərbaycan","Русский","English"},lang,v=>lang=v),Label(T("Method")),
                 Select(methods.Select(T).ToArray(),preferred,v=>preferred=v),Label(T("AdbPasswordLabel")),password,
                 Row(Btn(T("DiagSaveBtn"),Diagnostics),Click(T("ClearLogsBtn"),()=>{journal="";console.Text="";})));
-            left.Children.Add(UpdateControls());
+            var updates=UpdateControls();
             left.Children.Add(Btn(config.Lang=="az"?"Görünüşü idxal et":config.Lang=="ru"?"Импорт оформления":"Import appearance",ImportAppearance));
             left.Children.Add(Tick("Demo · Android 9",demo,v=>{demo=v;tab=5;Draw();}));
-            left.Margin=new Thickness(0,0,22,0);Put(grid,left,0);
+
             var right=Stack(Label(T("Themes"),13,accent,true),Label(T("AccentColor")),Select(colors.Select(T).ToArray(),color,v=>{color=v;hex.Text="";}),hex,
                 Select(new[]{T("ThemeDark"),T("ThemeLight"),"OLED Black"},light?1:oled?2:0,v=>{light=v==1;oled=v==2;}),Label(T("CarArt")),
-                Select(new[]{T("AutoModel")}.Concat(Models).ToArray(),car,v=>car=v),Tick(T("StartupAnimation"),intro,v=>intro=v),
-                Click(T("SaveSettingsBtn"),()=>{
+                Select(new[]{T("AutoModel")}.Concat(Models).ToArray(),car,v=>car=v),Tick(T("StartupAnimation"),intro,v=>intro=v));
+            var save=Click(T("SaveSettingsBtn"),()=>{
                     if(!string.IsNullOrEmpty(hex.Text)&&!Regex.IsMatch(hex.Text,"^#[0-9a-fA-F]{6}$")){Log("#RRGGBB");return;}
                     config.Oled=oled;config.Lang=languages[lang];config.Vehicle=car==0?"":Models[car-1];config.Light=light;config.Accent=string.IsNullOrEmpty(hex.Text)?colors[color]:hex.Text;
                     dev.Password=config.Password=password.Text??"";config.Mode=mode=preferred;config.Intro=intro;config.Save();Draw();Log(T("SettingsSaved"));
-                },true));
-            Put(grid,right,0,1);return grid;
+                },true);
+            save.Margin=new Thickness(0,12,0,0);save.HorizontalAlignment=HorizontalAlignment.Right;
+            Put(grid,save,1,1);
+            var views=new Control[]{left,right,updates};
+            var names=new[]{T("BackGeneral"),T("Themes"),config.Lang=="az"?"Yeniləmələr":config.Lang=="ru"?"Обновления":"Updates"};
+            var menu=new StackPanel{Spacing=6,Margin=new Thickness(0,0,16,0)};
+            var scroll=new ScrollViewer{Content=views[settingsPage],ClipToBounds=true};
+            for(int n=0;n<views.Length;n++){
+                int index=n;
+                var entry=Click(names[n],()=>{
+                    settingsPage=index;scroll.Content=views[index];scroll.Offset=new Vector(0,0);
+                    for(int j=0;j<views.Length;j++)((Button)menu.Children[j]).Foreground=j==index?accent:ink;
+                });
+                entry.Foreground=n==settingsPage?accent:ink;
+                entry.HorizontalAlignment=HorizontalAlignment.Stretch;entry.HorizontalContentAlignment=HorizontalAlignment.Left;
+                menu.Children.Add(entry);
+            }
+            Put(grid,menu,0);Put(grid,scroll,0,1);return grid;
         }
         Task Intro(){
             var done=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
