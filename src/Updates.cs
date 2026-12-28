@@ -15,7 +15,7 @@ namespace ChanganApp
 {
     internal sealed class Updates
     {
-        internal const string Current="v2.2.1";
+        internal const string Current="v2.2.2";
         const string Repo="mintess-jpg/735-Connect";
         const string Modulus="mRow3/jpRGADmQtdBXB/SfqYhiytfUo70saXIlv7ub4ROYZK5G9nFu5RSfmhRoqLXMbvzuWIjToAD4LuQ+Id/+yFkKs5UsT3dD74QYefcTKEDJTklOivPUuMwDYbgcd387jEDvlMvH8VGNzhlJlHT7TFI9OrLwap2casbp2EvPVeW7R4sLZKGXPKGbxuP4ieq2PLoAL6UF6uvyJCpfR1VhYEs8BRIDJ7r5fG/BCf2LuK0gaKFBBq/5kvJTkDvkhSqqmjkS8UxA74WFu9kft5olMqsq8eZ/3IQQJgQoNG1hImCI6TqfUWvDMPUWATK6Bb5IM/qcez83llr4NVUP04VNjIouwK9n1o63s2u+tRvj9AhE6F4TIzoWfjUDRZ5vhzIaytyY3Tt2hklQ5p5a5H4xRoWbJPNVUJCSy8C4AXr+moMwQsNZCS0U8rMupRhjWfUEV8XS4jDinoksBQ32kTU/0h8kIikSmZMbsVwGPWq1LWt1wHtPaQxQFZpvi0JRkp";
         [DataContract] internal class Release {

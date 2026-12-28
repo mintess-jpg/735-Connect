@@ -5,6 +5,12 @@ import java.nio.*;
 import java.util.*;
 public class InstallTest {
  public static void main(String[] args)throws Exception{
+  java.util.List<String> q=new java.util.ArrayList<>(java.util.Arrays.asList("first","second","third"));
+  if(Installer.InstallResult.remove(q,"second",false)||q.size()!=3)throw new AssertionError("retry");
+  if(!Installer.InstallResult.remove(q,"second",true)||!q.equals(java.util.Arrays.asList("first","third")))throw new AssertionError("queue");
+  if(!Installer.InstallResult.confirmed("Success\r\n"))throw new AssertionError("Success");
+  for(String reply:new String[]{"","Not Success","Failure [INSTALL_FAILED_ABORTED]","Success\nINSTALL_PARSE_FAILED_BAD_MANIFEST","Error: timeout\nSuccess"})
+   if(Installer.InstallResult.confirmed(reply))throw new AssertionError(reply);
   File signed=new File("out/test-signed.apk");
   try(InputStream in=new FileInputStream("assets/cert.jks")){
    Signer.sign(in,"123456789".toCharArray(),new File(args[0]),signed,23);

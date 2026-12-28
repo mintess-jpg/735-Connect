@@ -16,15 +16,15 @@ public class Updates extends android.content.BroadcastReceiver {
  static void catalog(Main m){
   String[] apps={"LocalSend  1.19.1  ·  Apache-2.0","NewPipe  0.29.3  ·  GPL-3.0"};
   String[] links={"localsend/localsend/releases/tag/v1.19.1","TeamNewPipe/NewPipe/releases/tag/v0.29.3"};
-  new AlertDialog.Builder(m).setTitle(Lang.t("Kataloq")).setItems(apps,(d,n)->
-   new AlertDialog.Builder(m).setTitle(apps[n]).setMessage(Lang.t("Avtomobildə uyğunluq sınağı aparılmayıb. APK-nı mənbədən endirib yoxla.")+"\n\ngithub.com/"+links[n])
+  new Popup(m).setTitle(Lang.t("Kataloq")).setItems(apps,(d,n)->
+   new Popup(m).setTitle(apps[n]).setMessage(Lang.t("Avtomobildə uyğunluq sınağı aparılmayıb. APK-nı mənbədən endirib yoxla.")+"\n\ngithub.com/"+links[n])
     .setPositiveButton("GitHub",(x,y)->{
      try{m.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/"+links[n])));}
      catch(ActivityNotFoundException e){m.log("GitHub · "+links[n]);}
     }).setNegativeButton(Lang.t("Bağla"),null).show()).show();
  }
  static void menu(Main m){
-  new AlertDialog.Builder(m).setTitle(Lang.t("Yeniləmələr")).setSingleChoiceItems(new String[]{"Stable","Preview"},m.pref.getBoolean("preview",false)?1:0,
+  new Popup(m).setTitle(Lang.t("Yeniləmələr")).setSingleChoiceItems(new String[]{"Stable","Preview"},m.pref.getBoolean("preview",false)?1:0,
     (d,n)->m.pref.edit().putBoolean("preview",n==1).apply())
    .setPositiveButton(Lang.t("Yoxla"),(d,n)->check(m)).setNegativeButton(Lang.t("Bağla"),null).show();
  }
@@ -73,7 +73,7 @@ public class Updates extends android.content.BroadcastReceiver {
     String body=next.optString("body");
     m.post(token,()->{
      m.installer.finish(tag);
-     new AlertDialog.Builder(m).setTitle(tag).setMessage(body).setPositiveButton(Lang.t("Yüklə"),(d,n)->download(m,url,fields))
+     new Popup(m).setTitle(tag).setMessage(body).setPositiveButton(Lang.t("Yüklə"),(d,n)->download(m,url,fields))
       .setNegativeButton(Lang.t("Bağla"),null).show();
     });
    }catch(Exception e){m.post(token,()->m.installer.finish(Lang.t("Yeniləmə yoxlanmadı")));}
