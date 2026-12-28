@@ -18,8 +18,14 @@ public class Main extends Activity {
  SharedPreferences pref;
  Controls controls;Button menu;String detected="";String automatic="";
  Installer installer;TextView queueCount;
+ String[] storeRow;boolean storeDirect;Bridge storeBridge;
  protected void onActivityResult(int request,int code,Intent intent){
   super.onActivityResult(request,code,intent);
+  if(request==735){
+   if(code==RESULT_OK&&intent!=null&&intent.getData()!=null&&storeRow!=null&&(!storeDirect||bridge!=null&&bridge==storeBridge))
+    installer.read(intent,storeRow,storeDirect);
+   storeRow=null;storeBridge=null;return;
+  }
   if(code==RESULT_OK&&intent!=null){
    if(request==Installer.PICK)installer.read(intent);
    else if(request==Installer.KEY)installer.result(request,intent.getData());
@@ -159,7 +165,7 @@ public class Main extends Activity {
   list.setPadding(dp(18),dp(32),dp(18),dp(24));
   ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.mark);
   mark.setScaleType(ImageView.ScaleType.FIT_START);add(list,mark,32,0);
-  text(list,"Connect   /   v2.2.1",14,TEXT,bold);
+  text(list,"Connect   /   v2.3.0-beta.1",14,TEXT,bold);
   TextView workspace=text(list,Lang.lang==0?"İŞ SAHƏSİ":Lang.lang==1?"WORKSPACE":"РАБОЧАЯ ОБЛАСТЬ",11,MUTED,mono);
   workspace.setPadding(dp(12),dp(26),0,dp(8));
   String[] items=titles();
@@ -205,7 +211,7 @@ public class Main extends Activity {
   logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
   logo.setImageResource(R.drawable.mark);logo.setContentDescription("735");slot(header,logo,64,40);
   TextView title=text(null,"Connect",18,TEXT,bold);title.setGravity(Gravity.CENTER_VERTICAL);slot(header,title,0,40);
-  TextView tag=text(null,"v2.2.1",12,MUTED,mono);tag.setGravity(Gravity.CENTER);slot(header,tag,78,40);
+  TextView tag=text(null,"v2.3.0 β1",12,MUTED,mono);tag.setGravity(Gravity.CENTER);slot(header,tag,78,40);
   LinearLayout nav=panel(root,true,false);
   home=text(null,Lang.t("İdarə paneli"),25,TEXT,bold);slot(nav,home,0,48);home.getLayoutParams().height=-2;
   LinearLayout car=panel(root,false,true);car.setBackground(vehiclePanel());

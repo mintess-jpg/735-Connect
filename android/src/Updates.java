@@ -13,16 +13,7 @@ import org.json.*;
 
 public class Updates extends android.content.BroadcastReceiver {
  static final String repo="mintess-jpg/735-Connect";
- static void catalog(Main m){
-  String[] apps={"LocalSend  1.19.1  ·  Apache-2.0","NewPipe  0.29.3  ·  GPL-3.0"};
-  String[] links={"localsend/localsend/releases/tag/v1.19.1","TeamNewPipe/NewPipe/releases/tag/v0.29.3"};
-  new AlertDialog.Builder(m).setTitle(Lang.t("Kataloq")).setItems(apps,(d,n)->
-   new AlertDialog.Builder(m).setTitle(apps[n]).setMessage(Lang.t("Avtomobildə uyğunluq sınağı aparılmayıb. APK-nı mənbədən endirib yoxla.")+"\n\ngithub.com/"+links[n])
-    .setPositiveButton("GitHub",(x,y)->{
-     try{m.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/"+links[n])));}
-     catch(ActivityNotFoundException e){m.log("GitHub · "+links[n]);}
-    }).setNegativeButton(Lang.t("Bağla"),null).show()).show();
- }
+ static void catalog(Main m){Store.show(m);}
  static void menu(Main m){
   new AlertDialog.Builder(m).setTitle(Lang.t("Yeniləmələr")).setSingleChoiceItems(new String[]{"Stable","Preview"},m.pref.getBoolean("preview",false)?1:0,
     (d,n)->m.pref.edit().putBoolean("preview",n==1).apply())

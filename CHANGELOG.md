@@ -1,6 +1,16 @@
 # Changelog
 
+## v2.3.0-beta.1 · Windows, Linux & Android
+
+- **EN** — The local Store features 735 Soundpad and DVR Share first, followed by HeliBoard, Waze, NewPipe, microG and Morphe microG. Only GitHub, F-Droid and APKMirror are used. Select the standalone Waze 4.107.1.0 APK manually after downloading it from APKMirror. The Store checks the package ID and SHA-256. Queue an APK to use your normal preferences or install it separately with mandatory Changan signing. A different signature can prevent updates to an existing app.
+- **AZ** — Lokal mağazada əvvəlcə 735 Soundpad və DVR Share, sonra HeliBoard, Waze, NewPipe, microG və Morphe microG göstərilir. Mənbələr yalnız GitHub, F-Droid və APKMirror-dur. Waze 4.107.1.0 üçün ayrıca APK faylını APKMirror-dan endirib seç. Mağaza paket adını və SHA-256 dəyərini yoxlayır. Növbəyə əlavə etdikdə mövcud ayarlar tətbiq olunur. Birbaşa quraşdırma üçün Changan imzası məcburidir. Fərqli imza mövcud tətbiqin yenilənməsinə mane ola bilər.
+- **RU** — В локальном магазине сначала показаны 735 Soundpad и DVR Share, затем HeliBoard, Waze, NewPipe, microG и Morphe microG. Источники ограничены GitHub, F-Droid и APKMirror. Скачайте отдельный APK Waze 4.107.1.0 с APKMirror и выберите его вручную. Магазин проверяет имя пакета и SHA-256. Для очереди действуют обычные настройки. При прямой установке обязательна подпись Changan. Другая подпись может помешать обновлению установленного приложения.
+
 ## v2.2.1 · Windows, Linux & Android
+
+- **EN** — Settings scroll above the fixed terminal. Improved theme spacing, rounded corners and app list layout. Search now matches the app theme and displays Ctrl+K clearly.
+- **AZ** — Ayarlar sabit terminalın üstündə sürüşür. Mövzu düymələrinin arasındakı boşluqlar, yuvarlaq künclər və tətbiqlər siyahısı düzəldildi. Axtarış aktiv mövzuya uyğunlaşır və Ctrl+K aydın görünür.
+- **RU** — Настройки прокручиваются над фиксированным терминалом. Исправлены отступы, скругления и список приложений. Поиск учитывает тему, сочетание Ctrl+K отображается корректно.
 
 - **EN** — The desktop sidebar now shows USB status, device selection, Refresh, Check and Connect or Disconnect. Refresh respects a manual disconnect. APK Installer, Apps and Vehicle Tools use the full workspace. The terminal stays at the same height across all seven tabs.
 - **AZ** — Kompüterdə USB statusu, cihaz seçimi, Yenilə, Yoxla və Qoşul/Ayır sol menyudadır. Əl ilə ayrıldıqdan sonra siyahını yeniləmək cihazı yenidən qoşmur. APK quraşdırma, Tətbiqlər və Avto alətlər tam enə açılır. Terminalın hündürlüyü yeddi bölmədə eynidir.

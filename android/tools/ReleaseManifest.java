@@ -5,14 +5,14 @@ import java.util.*;
 
 class ReleaseManifest {
  public static void main(String[] args)throws Exception{
-  String tag="v2.2.1",name="735-Connect-Mobile-"+tag+".apk";
+  String tag="v2.3.0-beta.1",name="735-Connect-Mobile-"+tag+".apk";
   Path folder=Paths.get("release");
   Files.createDirectories(folder);
   Path apk=Files.copy(Paths.get(name),folder.resolve(name),StandardCopyOption.REPLACE_EXISTING);
   byte[] bytes=Files.readAllBytes(apk);
   StringBuilder hash=new StringBuilder();
   for(byte b:MessageDigest.getInstance("SHA-256").digest(bytes))hash.append(String.format("%02x",b&255));
-  byte[] data=(tag+ " 9 "+name+" "+hash+"\n").getBytes("UTF-8");
+  byte[] data=(tag+ " 10 "+name+" "+hash+"\n").getBytes("UTF-8");
   char[] password=Files.readAllLines(Paths.get("sdk/alpha.pass")).get(0).toCharArray();
   KeyStore store=KeyStore.getInstance("PKCS12");
   try(InputStream in=Files.newInputStream(Paths.get("sdk/alpha.jks"))){store.load(in,password);}

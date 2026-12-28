@@ -44,7 +44,7 @@ class Smoke {
  ((AppSettings)Field("_settings").GetValue(w)).Language=l;
  Call("ApplyLocalization");
  var dlg=new SignPromptDialog("sample.apk",l);dlg.Measure(new Size(520,700));dlg.Arrange(new Rect(dlg.DesiredSize)); if(l=="az" && theme=="dark") Render(dlg.Content as FrameworkElement,"dialog.png");
- for(int i=0;i<7;i++){Call("SwitchTab",i);var panel=(FrameworkElement)w.Content; panel.Measure(new Size(1120,800));panel.Arrange(new Rect(0,0,1120,800));panel.UpdateLayout();if(i<2)Render(panel,"ui-"+theme+"-"+l+i+".png");if(l=="az"&&theme=="dark")Render(panel,"tab"+i+".png");if(l=="az" && i==0) Render(panel,theme+".png"); if(l=="az"&&i==4){Call("SelectSettingsPage",true);Render(panel,theme+"-settings.png");}}
+ for(int i=0;i<7;i++){Call("SwitchTab",i);var panel=(FrameworkElement)w.Content; panel.Measure(new Size(1120,800));panel.Arrange(new Rect(0,0,1120,800));panel.UpdateLayout();if(i<2)Render(panel,"ui-"+theme+"-"+l+i+".png");if(l=="az"&&theme=="dark")Render(panel,"tab"+i+".png");if(l=="az" && i==0) Render(panel,theme+".png"); if(l=="az"&&i==4){for(int n=0;n<5;n++){Call("SelectSettingsPage",n);Render(panel,theme+"-settings"+n+".png");}Call("SelectSettingsPage",0);}}
  Console.WriteLine(theme+" "+l+" OK");
  }}
  var prefs=(AppSettings)Field("_settings").GetValue(w);prefs.Language="az";prefs.Theme="dark";Call("ApplyThemeChange");Call("StartIntro");if(Field("_intro").GetValue(w)!=null){var loop=new DispatcherFrame();var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(1500)};timer.Tick+=(s,e)=>{timer.Stop();loop.Continue=false;};timer.Start();Dispatcher.PushFrame(loop); Render((FrameworkElement)w.Content,"intro.png");var finish=new DispatcherFrame();var endTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(1300)};endTimer.Tick+=(s,e)=>{endTimer.Stop();finish.Continue=false;};endTimer.Start();Dispatcher.PushFrame(finish);if(Field("_intro").GetValue(w)!=null)throw new Exception("intro still visible");Console.WriteLine("Intro OK");}
@@ -134,6 +134,14 @@ class Smoke {
  ((List<string>)Field("_selectedApkPaths").GetValue(w)).Add(Path.GetFullPath("sample.test"));
  SynchronizationContextSetup();
  Field("_jksPath").SetValue(w,Path.GetFullPath("../cert.jks"));
+ // Store direct install must ignore the unsigned preference and leave the queue intact.
+ ((ComboBox)Field("_quickMode").GetValue(w)).SelectedIndex=2;
+ var storePath=Path.GetFullPath("store-test.apk");
+ File.WriteAllBytes(storePath,bytes);
+ var direct=(Task)Call("InstallBatchAsync",storePath);
+ var storeFrame=new DispatcherFrame();direct.ContinueWith(t=>storeFrame.Continue=false);Dispatcher.PushFrame(storeFrame);direct.Wait();
+ string directLog=((TextBlock)Field("_installLog").GetValue(w)).Text;
+ if(!directLog.Contains("store-test")||!directLog.Contains("Success: 1")||!directLog.Contains("signed")||queue.Count!=1||!queue[0].EndsWith("sample.test"))throw new Exception("Store install: "+directLog);
  foreach(int mode in new[]{4,2,3,1}){
  Environment.SetEnvironmentVariable("CHANGAN_TEST_SIGNED",mode==3?"yes":null);
  ((AppSettings)Field("_settings").GetValue(w)).SigningMode=(InstallSigningMode)mode;

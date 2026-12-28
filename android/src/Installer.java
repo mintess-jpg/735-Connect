@@ -92,11 +92,12 @@ final class Installer {
  }
  final ArrayList<Item> queue=new ArrayList<>();
  static final class Item{
-  File file;PackageInfo pi;String description,result="";boolean split,manifestKnown=true;Set<String> abi=new TreeSet<>();
+  boolean direct;String hash;File file;PackageInfo pi;String description,result="";boolean split,manifestKnown=true;Set<String> abi=new TreeSet<>();
  }
  Item current;
  Button jobs,export,inspect;
  void show(Item item){
+  if(current!=null&&current.direct&&current!=item)current.file.delete();
   current=item;apk=item==null?null:item.file;info=item==null?null:item.pi;
   summary.setText(item==null?T("Telefondan bir APK seç"):item.description);
   m.queueCount.setText("APK  ·  "+queue.size());
@@ -113,13 +114,16 @@ final class Installer {
     if(current!=null){queue.remove(current);current.file.delete();show(queue.isEmpty()?null:queue.get(0));idle();}
    }).setNegativeButton(T("Bağla"),null).show();
  }
- void read(Intent intent){
+ void read(Intent intent){read(intent,null,false);}
+ void read(Intent intent,String[] row,boolean direct){
+  Bridge selected=m.bridge;
   ArrayList<Uri> uris=new ArrayList<>();
   ClipData clip=intent.getClipData();
-  if(clip!=null){for(int i=0;i<clip.getItemCount()&&i<21;i++)uris.add(clip.getItemAt(i).getUri());}
+  if(row!=null)uris.add(intent.getData());
+  else if(clip!=null){for(int i=0;i<clip.getItemCount()&&i<21;i++)uris.add(clip.getItemAt(i).getUri());}
   else if(intent.getData()!=null)uris.add(intent.getData());
   if(uris.isEmpty()||working||!m.scan.isEnabled())return;
-  if(queue.size()+uris.size()>20){note(T("Limit · 20 APK"));return;}
+  if(!direct&&queue.size()+uris.size()>20){note(T("Limit · 20 APK"));return;}
   int token=begin(T("APK oxunur…"));
   m.worker.execute(()->{
    ArrayList<Item> added=new ArrayList<>();
@@ -128,13 +132,14 @@ final class Installer {
     Item item=new Item();
     try{
      item.file=File.createTempFile("pick735-",".apk",m.getCacheDir());
-     try(InputStream in=m.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(item.file)){
+     try(InputStream in=row!=null&&uri==null?Store.download(row[3]):m.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(item.file)){
       byte[] buf=new byte[65536];long total=0;int n;
       while((n=in.read(buf))!=-1){
-       if(token!=m.generation||(total+=n)>1073741824L||item.file.getUsableSpace()<16777216L)throw new IOException();
+       if(token!=m.generation||(total+=n)>(row==null?1073741824L:167772160L)||item.file.getUsableSpace()<16777216L)throw new IOException();
        out.write(buf,0,n);
       }
      }
+     if(row!=null){item.hash=row[4];Store.check(item.file,item.hash);item.direct=direct;}
      try(ZipFile zip=new ZipFile(item.file)){
       if(zip.getEntry("AndroidManifest.xml")==null)throw new IOException();
       Enumeration<? extends java.util.zip.ZipEntry> entries=zip.entries();
@@ -147,6 +152,7 @@ final class Installer {
      PackageInfo pi=pm.getPackageArchiveInfo(item.file.getPath(),PackageManager.GET_SIGNING_CERTIFICATES);
      if(pi==null)pi=pm.getPackageArchiveInfo(item.file.getPath(),0);
      if(pi==null||pi.applicationInfo==null||!pi.packageName.matches("[A-Za-z0-9_.]+"))throw new IOException();
+     if(row!=null&&!pi.packageName.equals(row[2]))throw new IOException();
      item.pi=pi;
      ApplicationInfo ai=pi.applicationInfo;ai.sourceDir=ai.publicSourceDir=item.file.getPath();
      String label=ai.loadLabel(pm).toString().replaceAll("[\\p{Cntrl}\\p{Cf}]"," ");
@@ -161,8 +167,12 @@ final class Installer {
    }
    m.runOnUiThread(()->{
     if(token!=m.generation){for(Item item:added)item.file.delete();return;}
-    queue.addAll(added);finish(T("APK hazırdır")+" · "+added.size()+"/"+uris.size());
+    if(row!=null&&added.isEmpty()){finish(row[0]+" · "+Store.local("Endirmə və ya APK yoxlaması uğursuz oldu","Download or APK verification failed","Ошибка загрузки или проверки APK"));return;}
+    if(direct&&(selected==null||selected!=m.bridge)){added.get(0).file.delete();finish("USB ×");return;}
+    if(!direct)queue.addAll(added);
+    finish(T("APK hazırdır")+" · "+added.size()+"/"+uris.size());
     show(added.isEmpty()?current:added.get(0));
+    if(direct)inspect(true);
    });
   });
  }
@@ -207,12 +217,13 @@ final class Installer {
  }
  void confirm(){
   if(api>0&&info.applicationInfo.minSdkVersion>api){note(Lang.t("Uyğun deyil · avtomobil API ")+api);return;}
-  int mode=sign.getSelectedItemPosition();
+  Item target=current;Bridge session=m.bridge;
+  int mode=target.direct?1:sign.getSelectedItemPosition();
   new AlertDialog.Builder(m).setTitle(Lang.t("Avtomobilə quraşdırılsın?"))
    .setMessage(summary.getText()+"\n\n"+(mode==1?Lang.t("Changan açarı ilə imzalanacaq."):mode==2?Lang.t("İmza dəyişəcək. Öz PKCS#12 faylını seç."):Lang.t("Mövcud imza saxlanacaq."))+
     Lang.t("\nEyni paket varsa, yenilənəcək. Yalnız etibar etdiyin APK-nı avtomobil dayananda quraşdır."))
    .setNegativeButton(Lang.t("Ləğv et"),null).setPositiveButton(Lang.t("Davam et"),(d,w)->{
-    if(m.bridge!=null&&!working){if(mode==1)start(CHANGAN,"123456789".toCharArray());else if(mode==2)pick(KEY);else start(null,new char[0]);}
+    if(current==target&&session==m.bridge&&m.bridge!=null&&!working){if(mode==1)start(CHANGAN,"123456789".toCharArray());else if(mode==2)pick(KEY);else start(null,new char[0]);}
    }).show();
  }
  void fail(int token,Bridge link){
@@ -221,11 +232,14 @@ final class Installer {
  void start(Uri key,char[] secret){
   if(m.bridge==null||working){Arrays.fill(secret,'\0');return;}
   Bridge link=m.bridge;String pass=m.pass.getText().toString();File source=apk;
+  if(current.direct&&key!=CHANGAN)return;
+  String expected=current.hash;
   int min=info.applicationInfo.minSdkVersion;
   int token=begin(key==null?Lang.t("Köçürülür…"):Lang.t("İmzalanır…"));
   m.worker.execute(()->{
    File signed=null;boolean transfer=false;
    try{
+    if(expected!=null)Store.check(source,expected);
     if(key!=null){
      signed=File.createTempFile("signed735-",".apk",m.getCacheDir());
      try(InputStream stream=key==CHANGAN?m.getAssets().open("cert.jks"):m.getContentResolver().openInputStream(key)){
