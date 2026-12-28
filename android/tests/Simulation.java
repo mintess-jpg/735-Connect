@@ -3,6 +3,11 @@ import android.hardware.usb.*;
 import java.util.*;
 public class Simulation {
  public static void main(String[] args)throws Exception{
+  if(ApkPull.parse("package:/system/priv-app/Maps/Maps.apk\r\n__735_PATHS__").size()!=1)throw new AssertionError();
+  if(ApkPull.parse("package:/data/app/~~abc==/com.test/base.apk\npackage:/data/app/~~abc==/com.test/split_config.en.apk\n__735_PATHS__").size()!=2)throw new AssertionError();
+  for(String invalid:new String[]{"package:/system/app/base.apk","package:/system/../bad.apk\n__735_PATHS__","__735_PATHS__"}){
+   try{ApkPull.parse(invalid);throw new AssertionError();}catch(java.io.IOException expected){}
+  }
   UsbDeviceConnection port=new UsbDeviceConnection();
   Bridge b=new Bridge(port,new UsbInterface(),s->{});
   b.send("CNXN",0x01000000,4096,Bridge.str("device::"));
@@ -25,6 +30,12 @@ public class Simulation {
   java.io.File dest=new java.io.File("out/metadata-test.bin");
   b.pull(dest,"/data/app/sample/base.apk");
   if(!Arrays.equals(java.nio.file.Files.readAllBytes(dest.toPath()),new byte[]{4,5,6}))throw new AssertionError();
+  port.output.clear();
+  b.send("OKAY",7,4,new byte[0]);b.send("OKAY",7,4,new byte[0]);
+  b.send("WRTE",7,4,new byte[]{68,65,84,65,3,0,0,0,4,5,6,68,79,78,69,0,0,0,0});
+  port.input.addAll(port.output);port.output.clear();
+  b.pull(dest,"/system/priv-app/Maps/Maps.apk",100000000L);
+  if(!Arrays.equals(java.nio.file.Files.readAllBytes(dest.toPath()),new byte[]{4,5,6}))throw new AssertionError("system pull");
   try{b.receive(1);throw new AssertionError();}catch(java.io.IOException expected){}
  }
 }

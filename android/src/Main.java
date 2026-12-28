@@ -20,6 +20,11 @@ public class Main extends Activity {
  Installer installer;TextView queueCount;
  protected void onActivityResult(int request,int code,Intent intent){
   super.onActivityResult(request,code,intent);
+  if(request==ApkPull.SAVE){
+   ApkPull pull=controls.pendingPull;controls.pendingPull=null;
+   if(pull!=null&&code==RESULT_OK&&intent!=null&&intent.getData()!=null)pull.write(intent.getData());
+   return;
+  }
   if(code==RESULT_OK&&intent!=null){
    if(request==Installer.PICK)installer.read(intent);
    else if(request==Installer.KEY)installer.result(request,intent.getData());
