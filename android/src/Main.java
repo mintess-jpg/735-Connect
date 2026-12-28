@@ -21,6 +21,11 @@ public class Main extends Activity {
  String[] storeRow;boolean storeDirect;Bridge storeBridge;
  protected void onActivityResult(int request,int code,Intent intent){
   super.onActivityResult(request,code,intent);
+  if(request==ApkPull.SAVE){
+   ApkPull pull=controls.pendingPull;controls.pendingPull=null;
+   if(pull!=null&&code==RESULT_OK&&intent!=null&&intent.getData()!=null)pull.write(intent.getData());
+   return;
+  }
   if(request==1735){
    if(code==RESULT_OK&&intent!=null&&intent.getData()!=null&&storeRow!=null&&(!storeDirect||bridge!=null&&bridge==storeBridge))
     installer.read(intent,storeRow,storeDirect);

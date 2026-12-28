@@ -10,7 +10,7 @@ if(!(Test-Path assets/cert.jks)){Write-Warning 'Optional Changan signing key not
 if((Get-FileHash sdk/apksig.jar).Hash -ne '632690BF641B429DCB31650E6B2F6A2E87C4AC8AFD45A6BA3CBC99FB1612178F'){throw 'Check apksig 4.2.2'} 
 & "$bt/aapt.exe" package -f -m -J out -M AndroidManifest.xml -S res -A assets -I $api -F out/base.apk
 CheckResult
-javac -encoding UTF-8 --release 8 -classpath "$api;sdk/apksig.jar" -d out/classes src/Popup.java src/Controls.java src/Lang.java src/Updates.java src/Store.java src/Installer.java src/Signer.java src/Main.java src/Bridge.java out/az/mintess/connect735/R.java
+javac -encoding UTF-8 --release 8 -classpath "$api;sdk/apksig.jar" -d out/classes src/ApkPull.java src/Popup.java src/Controls.java src/Lang.java src/Updates.java src/Store.java src/Installer.java src/Signer.java src/Main.java src/Bridge.java out/az/mintess/connect735/R.java
 CheckResult
 jar cf out/code.jar -C out/classes .
 CheckResult

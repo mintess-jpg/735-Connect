@@ -10,6 +10,7 @@
 
 ### 🇬🇧 English
 
+- **System apps** are searchable in APK Installer. Export the original APK or all split APKs in one ZIP. App data is excluded. If you already use 2.2.2, install the refreshed Android APK manually.
 - **Android dialogs** now match the app’s dark cards, rounded corners, mint accents and typography.
 - **APK Installer** shows the USB connection status. Tap it to open the sidebar. The status remains visible there too.
 - **Queue** removes only the APK whose installation the vehicle confirms. The next APK is selected automatically. Failed or unconfirmed installs stay in the queue for retry.
@@ -17,6 +18,7 @@
 
 ### 🇦🇿 Azərbaycan dili
 
+- **Sistem tətbiqlərini** APK quraşdırma səhifəsində axtara bilərsən. Orijinal APK-nı və ya bütün APK hissələrini bir ZIP-də saxla. Tətbiq məlumatları köçürülmür. 2.2.2 artıq quraşdırılıbsa, yenilənmiş Android APK-nı əl ilə quraşdır.
 - **Android dialoqları** tətbiqin tünd kartlarına, yuvarlaq künclərinə, nanə yaşılı vurğularına və yazı üslubuna uyğunlaşdırıldı.
 - **APK quraşdırma** səhifəsində USB bağlantısının vəziyyəti görünür. Statusa toxunaraq sol menyunu aça bilərsən. Status orada da qalır.
 - **Növbədən** yalnız avtomobilin quraşdırıldığını təsdiqlədiyi APK silinir. Növbəti APK avtomatik seçilir. Xəta olduqda və ya təsdiq gəlmədikdə fayl təkrar cəhd üçün növbədə qalır.
@@ -24,6 +26,7 @@
 
 ### 🇷🇺 Русский
 
+- **Системные приложения** доступны в поиске установщика APK. Экспортируйте исходный APK или все его части в одном ZIP без данных приложения. Если версия 2.2.2 уже установлена, установите обновлённый APK вручную.
 - **Диалоги Android** оформлены в стиле приложения. Обновлены тёмные карточки, скругления, мятные акценты и шрифты.
 - **Установщик APK** показывает состояние USB. Нажмите на статус, чтобы открыть боковое меню. Статус по-прежнему виден и там.
 - **Очередь** автоматически удаляет только тот APK, установку которого подтвердил автомобиль. Следующий файл выбирается автоматически. При ошибке или отсутствии подтверждения файл остаётся в очереди для повторной попытки.

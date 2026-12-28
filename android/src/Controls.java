@@ -8,6 +8,7 @@ import java.io.*;
 import java.util.*;
 
 final class Controls {
+ ApkPull pendingPull;
  final Main m;
  final Installer i;
  static final int SHOT=738,LOG=739,EXPORT=740;
@@ -75,9 +76,10 @@ final class Controls {
  }
  void app(String pkg){
   if(!pkg.matches("[a-zA-Z0-9_.]+")||m.bridge==null||i.working)return;
-  new Popup(m).setTitle(pkg).setItems(new String[]{T("Aç"),T("Tətbiq məlumatı"),T("Ad və ikon · 24 MiB")},(d,n)->{
+  new Popup(m).setTitle(pkg).setItems(new String[]{T("Aç"),T("Tətbiq məlumatı"),T("Ad və ikon · 24 MiB"),T("APK-nı ixrac et")},(d,n)->{
    if(n==0)run("monkey -p "+pkg+" -c android.intent.category.LAUNCHER 1",null,null);
    if(n==1)run("am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:"+pkg,null,null);
+   if(n==3)new ApkPull(m,pkg).start();
    if(n==2)run("pm path "+pkg,null,pkg);
   }).show();
  }

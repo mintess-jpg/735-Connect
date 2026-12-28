@@ -14,7 +14,7 @@ import java.util.zip.ZipFile;
 final class Installer {
  String T(String text){return Lang.t(text);}
  final Main m;
- final Button browse,install,apps;
+ final Button browse,install,apps,systemApps;
  final TextView summary,stage;
  final ProgressBar bar;
  final Spinner sign;
@@ -55,7 +55,8 @@ final class Installer {
   bar=new ProgressBar(m,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);
   bar.setProgressTintList(android.content.res.ColorStateList.valueOf(Main.MINT));m.add(panel,bar,8,8);
   stage=m.text(panel,"",12,Main.MUTED,m.regular);
-  apps=m.button(m.panel(panel,true,false),Lang.t("Avtomobildəki tətbiqlər"),false,this::list);
+  apps=m.button(m.panel(panel,true,false),Lang.t("Avtomobildəki tətbiqlər"),false,()->list(false));
+  systemApps=m.button(m.panel(panel,true,false),T("Sistem tətbiqləri"),false,()->list(true));
   m.glyph(apps,6,Main.MINT);
   idle();
  }
@@ -67,7 +68,7 @@ final class Installer {
   connection.setText("●   "+T(online?"USB  /  Qoşuldu":m.selected==null?"USB  /  Ayrıldı":"USB  /  ADB aşkarlandı")+"   ›");
   connection.setTextColor(online?Main.MINT:Main.MUTED);
   boolean ready=!busy&&!working;
-  enable(browse,ready);enable(sign,ready);enable(apps,ready&&m.bridge!=null);
+  enable(browse,ready);enable(sign,ready);enable(apps,ready&&m.bridge!=null);enable(systemApps,ready&&m.bridge!=null);
   enable(install,ready&&m.bridge!=null&&apk!=null);
   enable(jobs,ready&&apk!=null);enable(inspect,ready&&apk!=null);enable(export,ready&&apk!=null);
   if(working){enable(m.scan,false);enable(m.send,false);enable(m.connect,false);}
@@ -304,23 +305,24 @@ final class Installer {
    }finally{Arrays.fill(secret,'\0');if(signed!=null)signed.delete();}
   });
  }
- void list(){
+ void list(boolean system){
+  String title=system?T("Sistem tətbiqləri")+" · ":T("Üçüncü tərəf tətbiqləri · ");
   Bridge link=m.bridge;String pass=m.pass.getText().toString();int token=begin(Lang.t("Tətbiqlər oxunur…"));
   m.worker.execute(()->{
    try{
-    String reply=link.shell("pm list packages -3 && echo __735_DONE__",pass,30000);
+    String reply=link.shell("pm list packages "+(system?"-s":"-3")+" && echo __735_DONE__",pass,30000);
     ArrayList<String> packages=new ArrayList<>();
     for(String s:reply.split("\n"))if(s.startsWith("package:"))packages.add(s.substring(8).trim());
     Collections.sort(packages);
     m.post(token,()->{
      if(!reply.contains("__735_DONE__")){finish(Lang.t("Siyahı alınmadı"));return;}
-     finish(Lang.t("Üçüncü tərəf tətbiqləri · ")+packages.size());
+     finish(title+packages.size());
      LinearLayout panel=m.panel(null,false,true);
      EditText search=m.input(Lang.t("Paket adı ilə axtar"),false);m.add(panel,search,46,0);
      ListView list=new ListView(m);
      list.setNestedScrollingEnabled(true);
      ArrayAdapter<String> adapter=new ArrayAdapter<>(m,android.R.layout.simple_list_item_1,new ArrayList<>(packages));
-     list.setOnItemClickListener((v,view,index,id)->m.controls.app(adapter.getItem(index)));
+     list.setOnItemClickListener((v,view,index,id)->{if(link==m.bridge)m.controls.app(adapter.getItem(index));});
      list.setAdapter(adapter);m.add(panel,list,320,6);
      search.addTextChangedListener(new android.text.TextWatcher(){
       public void beforeTextChanged(CharSequence s,int a,int b,int c){}
@@ -332,7 +334,7 @@ final class Installer {
       }
       public void afterTextChanged(android.text.Editable s){}
      });
-     new Popup(m).setTitle(Lang.t("Tətbiqlər · ")+packages.size()).setView(panel).setPositiveButton(Lang.t("Bağla"),null).show();
+     new Popup(m).setTitle(title+packages.size()).setView(panel).setPositiveButton(Lang.t("Bağla"),null).show();
     });
    }catch(Exception e){fail(token,link);}
   });

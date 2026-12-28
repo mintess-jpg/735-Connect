@@ -101,14 +101,15 @@ final class Bridge implements Closeable {
   packet(local);
   if(cmd!=code("OKAY")||a!=remote)throw new IOException("SYNC · "+type+Lang.t(" qəbul edilmədi"));
  }
- void pull(File dest,String path)throws IOException{
+ void pull(File dest,String path)throws IOException{pull(dest,path,25165824L);}
+ void pull(File dest,String path,long limit)throws IOException{
   int local=++channel;send("OPEN",local,0,str("sync:"));packet(local);
   if(cmd!=code("OKAY")||a==0)throw new IOException();
   int remote=a;
   byte[] name=path.getBytes(StandardCharsets.UTF_8);
   syncWrite(local,remote,"RECV",name.length,name,name.length);
   ByteBuffer header=ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN);
-  int remaining=0,total=0;
+  int remaining=0;long total=0;
   try(OutputStream out=new BufferedOutputStream(new FileOutputStream(dest))){
    while(true){
     packet(local);if(cmd!=code("WRTE")||a!=remote||data.length==0)throw new IOException();
@@ -119,13 +120,13 @@ final class Bridge implements Closeable {
      }else{
       header.put(data[pos++]);if(header.hasRemaining())continue;
       int type=header.getInt(0),n=header.getInt(4);header.clear();
-      if(type==code("DONE")){send("CLSE",local,remote,new byte[0]);return;}
-      if(type!=code("DATA")||n<=0||n>65536||(total+=n)>25165824)throw new IOException();
+      if(type==code("DONE"))return;
+      if(type!=code("DATA")||n<=0||n>65536||(total+=n)>limit)throw new IOException();
       remaining=n;
      }
     }
    }
-  }
+  }finally{send("CLSE",local,remote,new byte[0]);}
  }
  void push(File file,String path,java.util.function.IntConsumer progress)throws IOException{
   int local=++channel;

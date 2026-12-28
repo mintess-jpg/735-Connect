@@ -4,6 +4,11 @@ final class Lang {
  static String t(String text){
   if(lang==0)return text;
   switch(text){
+   case "Sistem tətbiqləri": return lang==1?"System apps":"Системные приложения";
+   case "APK-nı ixrac et": return lang==1?"Export APK":"Экспорт APK";
+   case "APK ixrac edilir…": return lang==1?"Exporting APK…":"Экспорт APK…";
+   case "APK ixrac edildi": return lang==1?"APK exported":"APK экспортирован";
+   case "APK ixrac edilmədi": return lang==1?"APK export failed":"Не удалось экспортировать APK";
    case "İdarə paneli": return lang==1?"Dashboard":"Обзор";
    case "APK quraşdır": return lang==1?"APK Installer":"Установка APK";
    case "Mağaza": return lang==1?"Store":"Магазин";
