@@ -6,6 +6,38 @@
 - **AZ** — Lokal mağazada əvvəlcə 735 Soundpad və DVR Share, sonra HeliBoard, Waze, NewPipe, microG və Morphe microG göstərilir. Mənbələr yalnız GitHub, F-Droid və APKMirror-dur. Waze 4.107.1.0 üçün ayrıca APK faylını APKMirror-dan endirib seç. Mağaza paket adını və SHA-256 dəyərini yoxlayır. Növbəyə əlavə etdikdə mövcud ayarlar tətbiq olunur. Birbaşa quraşdırma üçün Changan imzası məcburidir. Fərqli imza mövcud tətbiqin yenilənməsinə mane ola bilər.
 - **RU** — В локальном магазине сначала показаны 735 Soundpad и DVR Share, затем HeliBoard, Waze, NewPipe, microG и Morphe microG. Источники ограничены GitHub, F-Droid и APKMirror. Скачайте отдельный APK Waze 4.107.1.0 с APKMirror и выберите его вручную. Магазин проверяет имя пакета и SHA-256. Для очереди действуют обычные настройки. При прямой установке обязательна подпись Changan. Другая подпись может помешать обновлению установленного приложения.
 
+## v2.2.3 · Windows, Linux & Android
+
+### 🇬🇧 English
+
+**Sign APK on Android**
+
+- Open **☰ → Sign APK** and choose an APK from your phone. No vehicle, USB connection or installation is required.
+- Sign with the Changan certificate or select your own PKCS#12 file and enter its password.
+- Choose where to save the signed copy. The original file and installation queue stay unchanged.
+
+Windows and Linux are included for version consistency. Desktop features are unchanged.
+
+### 🇦🇿 Azərbaycan dili
+
+**Android-də ayrıca APK imzalama səhifəsi**
+
+- **☰ → APK imzala** bölməsində telefondan APK seç. Avtomobilə və USB bağlantısına ehtiyac yoxdur. Tətbiq quraşdırılmır.
+- Changan sertifikatı ilə imzala və ya öz PKCS#12 faylını seçib parolunu daxil et.
+- İmzalanmış nüsxəni saxlayacağın qovluğu seç. Orijinal fayl və quraşdırma növbəsi dəyişmir.
+
+Windows və Linux paketlərində yalnız versiya nömrəsi yenilənib.
+
+### 🇷🇺 Русский
+
+**Отдельный раздел подписи APK на Android**
+
+- Откройте **☰ → Подписать APK** и выберите APK на телефоне. Подключение к автомобилю по USB не требуется. Приложение не устанавливается.
+- Используйте сертификат Changan или выберите собственный файл PKCS#12 и введите пароль.
+- Укажите, где сохранить подписанную копию. Исходный файл и очередь установки останутся без изменений.
+
+В версиях для Windows и Linux изменён только номер версии.
+
 ## v2.2.2 · Windows, Linux & Android
 
 ### 🇬🇧 English
