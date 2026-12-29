@@ -55,7 +55,7 @@ final class Controls {
   if(id!=EXPORT&&id!=LOG)return;
   if(id==EXPORT&&i.apk==null)return;
   // Export only allowlisted diagnostics, never the terminal or USB identifiers.
-  String report="735 Connect 2.3.0-beta.1\nPhone API "+android.os.Build.VERSION.SDK_INT+
+  String report="735 Connect 2.2.4\nPhone API "+android.os.Build.VERSION.SDK_INT+
    "\nUSB devices "+m.manager.getDeviceList().size()+"\nADB "+(m.bridge!=null)+"\nHead unit API "+i.api+"\nQueue "+i.queue.size();
   int token=i.begin(T("İxrac"));
   m.worker.execute(()->{

@@ -35,6 +35,8 @@ final class Installer {
   connection.setOnClickListener(v->m.drawer());
   connection.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
   summary=m.text(panel,Lang.t("Telefondan bir APK seç"),14,Main.TEXT,m.regular);
+  summary.setOnClickListener(v->{if(!working&&m.scan.isEnabled())pick(PICK);});
+  emptyZone(true);
   sign=new Spinner(m);
   ArrayAdapter<String> modes=new ArrayAdapter<>(m,android.R.layout.simple_spinner_item,new String[]{Lang.t("Orijinal imzanı saxla"),Lang.t("Changan açarı · APK v2"),Lang.t("Öz PKCS#12 açarım · APK v2")});
   modes.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -62,7 +64,11 @@ final class Installer {
  }
  void idle(){bar.setVisibility(View.GONE);stage.setVisibility(View.GONE);}
  void note(String s){stage.setVisibility(View.VISIBLE);stage.setText(s);}
- void enable(View v,boolean ok){v.setEnabled(ok);v.setAlpha(ok?1f:.45f);}
+ void enable(View v,boolean ok){
+  v.setEnabled(ok);v.setAlpha(ok?1f:.45f);
+  boolean needsBridge=v==install||v==apps||v==systemApps;
+  v.setTooltipText(ok?null:working||!m.scan.isEnabled()?Main.tr("Gözlə","Please wait","Подождите"):needsBridge&&m.bridge==null?T("Əvvəl qoşul"):T("Telefondan bir APK seç"));
+ }
  void update(boolean busy){
   boolean online=m.bridge!=null;
   connection.setText("●   "+T(online?"USB  /  Qoşuldu":m.selected==null?"USB  /  Ayrıldı":"USB  /  ADB aşkarlandı")+"   ›");
@@ -96,7 +102,7 @@ final class Installer {
   return ++m.generation;
  }
  void finish(String message){
-  working=false;bar.setVisibility(View.GONE);note(message);m.log(message);
+  working=false;bar.setVisibility(View.GONE);note(message);m.log(message);m.expandTerminal(true);
   m.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
   m.state(m.bridge!=null?Lang.t("USB  /  Qoşuldu"):m.selected==null?Lang.t("USB  /  ADB tapılmadı"):Lang.t("USB  /  ADB aşkarlandı"),false);
  }
@@ -106,7 +112,19 @@ final class Installer {
  }
  Item current;
  Button jobs,export,inspect;
+ void emptyZone(boolean empty){
+  summary.setClickable(empty);
+  summary.setGravity(empty?Gravity.CENTER:Gravity.START);
+  summary.setPadding(0,empty?m.dp(24):0,0,empty?m.dp(24):0);
+  summary.setCompoundDrawablesWithIntrinsicBounds(0,empty?R.drawable.upload:0,0,0);
+  summary.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Main.MINT));
+  summary.setCompoundDrawablePadding(m.dp(10));
+  android.graphics.drawable.GradientDrawable zone=m.box(Main.BG);
+  zone.setStroke(m.dp(1),0x80bac0c8,m.dp(5),m.dp(4));zone.setCornerRadius(m.dp(14));
+  summary.setBackground(empty?zone:null);
+ }
  void show(Item item){
+  emptyZone(item==null);
   if(current!=null&&current.direct&&current!=item)current.file.delete();
   current=item;apk=item==null?null:item.file;info=item==null?null:item.pi;
   summary.setText(item==null?T("Telefondan bir APK seç"):item.description);

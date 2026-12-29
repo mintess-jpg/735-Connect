@@ -31,7 +31,7 @@ namespace ChanganApp
 
     <!-- 1. Sleek Modern Scrollbar Style -->
     <Style x:Key='ScrollBarThumb' TargetType='Thumb'>
-        <Setter Property='SnapsToDevicePixels' Value='True'/>
+        <Setter Property='SnapsToDevicePixels' Value='False'/>
         <Setter Property='OverridesDefaultStyle' Value='True'/>
         <Setter Property='IsTabStop' Value='False'/>
         <Setter Property='Focusable' Value='False'/>
@@ -50,7 +50,7 @@ namespace ChanganApp
     </Style>
 
     <Style TargetType='ScrollBar'>
-        <Setter Property='SnapsToDevicePixels' Value='True'/>
+        <Setter Property='SnapsToDevicePixels' Value='False'/>
         <Setter Property='OverridesDefaultStyle' Value='True'/>
         <Style.Triggers>
             <Trigger Property='Orientation' Value='Vertical'>
@@ -108,7 +108,7 @@ namespace ChanganApp
                             BorderBrush='{TemplateBinding BorderBrush}'
                             BorderThickness='{TemplateBinding BorderThickness}'
                             CornerRadius='10'
-                            SnapsToDevicePixels='True'>
+                            SnapsToDevicePixels='False'>
                         <ScrollViewer x:Name='PART_ContentHost'
                                       Focusable='False'
                                       HorizontalScrollBarVisibility='Hidden'
@@ -163,7 +163,7 @@ namespace ChanganApp
                                 BorderBrush='#2E3757'
                                 BorderThickness='1'
                                 VerticalAlignment='Center'
-                                SnapsToDevicePixels='True'>
+                                SnapsToDevicePixels='False'>
                             <Path x:Name='chkMark'
                                   Width='14' Height='14' Stretch='None'
                                   Data='M 2.5 7 L 5.5 10 L 11.5 4'
@@ -258,7 +258,7 @@ namespace ChanganApp
 
     <!-- 5. ComboBoxItem Style -->
     <Style TargetType='ComboBoxItem'>
-        <Setter Property='SnapsToDevicePixels' Value='True'/>
+        <Setter Property='SnapsToDevicePixels' Value='False'/>
         <Setter Property='Padding' Value='12,8'/>
         <Setter Property='HorizontalContentAlignment' Value='Left'/>
         <Setter Property='VerticalContentAlignment' Value='Center'/>
@@ -272,7 +272,7 @@ namespace ChanganApp
                             CornerRadius='6'
                             Padding='{TemplateBinding Padding}'
                             Margin='2,1'
-                            SnapsToDevicePixels='True'>
+                            SnapsToDevicePixels='False'>
                         <ContentPresenter HorizontalAlignment='{TemplateBinding HorizontalContentAlignment}'
                                           VerticalAlignment='{TemplateBinding VerticalContentAlignment}'/>
                     </Border>
@@ -300,7 +300,7 @@ namespace ChanganApp
                     BorderBrush='{TemplateBinding BorderBrush}'
                     BorderThickness='{TemplateBinding BorderThickness}'
                     CornerRadius='10'
-                    SnapsToDevicePixels='True'/>
+                    SnapsToDevicePixels='False'/>
             <Path x:Name='arrow'
                   Data='M 0 0 L 4 4 L 8 0'
                   Stroke='{StaticResource TextMuted}'
@@ -308,7 +308,7 @@ namespace ChanganApp
                   HorizontalAlignment='Right'
                   VerticalAlignment='Center'
                   Margin='0,0,12,0'
-                  SnapsToDevicePixels='True'/>
+                  SnapsToDevicePixels='False'/>
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property='IsMouseOver' Value='True'>
@@ -336,7 +336,7 @@ namespace ChanganApp
         <Setter Property='MinHeight' Value='34'/>
         <Setter Property='FontSize' Value='13'/>
         <Setter Property='Cursor' Value='Hand'/>
-        <Setter Property='SnapsToDevicePixels' Value='True'/>
+        <Setter Property='SnapsToDevicePixels' Value='False'/>
         <Setter Property='Template'>
             <Setter.Value>
                 <ControlTemplate TargetType='ComboBox'>
@@ -364,7 +364,7 @@ namespace ChanganApp
                                Focusable='False'
                                PopupAnimation='Slide'>
                             <Grid Name='DropDown'
-                                  SnapsToDevicePixels='True'
+                                  SnapsToDevicePixels='False'
                                   MinWidth='{TemplateBinding ActualWidth}'
                                   MaxHeight='{TemplateBinding MaxDropDownHeight}'>
                                 <Border x:Name='DropDownBorder'
@@ -374,7 +374,7 @@ namespace ChanganApp
                                         CornerRadius='10'
                                         Margin='0,4,0,4'
                                         Padding='4'>
-                                    <ScrollViewer SnapsToDevicePixels='True' CanContentScroll='True'>
+                                    <ScrollViewer SnapsToDevicePixels='False' CanContentScroll='True'>
                                         <ItemsPresenter SnapsToDevicePixels='{TemplateBinding SnapsToDevicePixels}'
                                                         KeyboardNavigation.DirectionalNavigation='Contained'/>
                                     </ScrollViewer>
@@ -551,7 +551,7 @@ namespace ChanganApp
                 <Setter Property='Control.Template'>
                     <Setter.Value>
                         <ControlTemplate>
-                            <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='13' RadiusY='13' SnapsToDevicePixels='True'/>
+                            <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='13' RadiusY='13' SnapsToDevicePixels='False'/>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -566,7 +566,7 @@ namespace ChanganApp
                         BorderBrush='{TemplateBinding BorderBrush}'
                         BorderThickness='{TemplateBinding BorderThickness}'
                         CornerRadius='__CORNER__'
-                        SnapsToDevicePixels='True'>
+                        SnapsToDevicePixels='False'>
                     <ContentPresenter HorizontalAlignment='Center'
                                       VerticalAlignment='Center'
                                       Margin='{TemplateBinding Padding}'/>
@@ -609,7 +609,7 @@ namespace ChanganApp
                 <Setter Property='Control.Template'>
                     <Setter.Value>
                         <ControlTemplate>
-                            <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='13' RadiusY='13' SnapsToDevicePixels='True'/>
+                            <Rectangle Margin='-3' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='13' RadiusY='13' SnapsToDevicePixels='False'/>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -624,7 +624,7 @@ namespace ChanganApp
                         BorderBrush='{TemplateBinding BorderBrush}'
                         BorderThickness='{TemplateBinding BorderThickness}'
                         CornerRadius='__CORNER__'
-                        SnapsToDevicePixels='True'>
+                        SnapsToDevicePixels='False'>
                     <ContentPresenter HorizontalAlignment='Center'
                                       VerticalAlignment='Center'
                                       Margin='{TemplateBinding Padding}'/>
@@ -676,7 +676,7 @@ namespace ChanganApp
                 <Border x:Name='border'
                         Background='{TemplateBinding Background}'
                         CornerRadius='__CORNER__'
-                        SnapsToDevicePixels='True'>
+                        SnapsToDevicePixels='False'>
                     <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
                 </Border>
                 <ControlTemplate.Triggers>

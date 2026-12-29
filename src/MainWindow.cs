@@ -189,7 +189,19 @@ namespace ChanganApp
         private TextBlock _autoOpenDesc;
         private TextBlock _adbPwdLabel;
         private TextBlock _adbPwdDesc;
-        private TextBox _adbPwdBox;
+        private PasswordBox _adbPwdBox;
+        private TextBox _visiblePwd;
+        private Button _revealPwd;
+
+        private void RevealPassword(bool show)
+        {
+            if(_visiblePwd==null)return;
+            if(show)_visiblePwd.Text=_adbPwdBox.Password;
+            _adbPwdBox.Visibility=show?Visibility.Collapsed:Visibility.Visible;
+            _visiblePwd.Visibility=show?Visibility.Visible:Visibility.Collapsed;
+            if(!show)_visiblePwd.Clear();
+            _revealPwd.Content=show?MarketText("Gizlət","Hide","Скрыть"):MarketText("Göstər","Show","Показать");
+        }
         private TextBlock _shotFolderLabel;
         private TextBlock _shotFolderDesc;
         private TextBox _shotFolderBox;
@@ -238,7 +250,8 @@ namespace ChanganApp
             WindowStyle = WindowStyle.None;
             FontSize = Theme.Type.Body;
             UseLayoutRounding = true;
-            SnapsToDevicePixels = true;
+            SnapsToDevicePixels = false;
+            RenderOptions.SetEdgeMode(this,EdgeMode.Unspecified);
             PreviewKeyDown += OnWindowPreviewKeyDown;
 
             Theme.InitFonts(_baseDir);
@@ -612,11 +625,12 @@ namespace ChanganApp
             contentHost.Children.Add(_settingsPanel);
             Grid.SetRow(contentHost, 3);
             _homePage=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Visibility=Visibility.Collapsed};contentHost.Children.Add(_homePage);_pageHost=contentHost;var pages=new DockPanel();
-            _terminalHost=new Grid{Height=124,Margin=new Thickness(Width>=1240?36:20,0,Width>=1240?36:20,12)};
+            _terminalHost=new Grid{Height=54,Margin=new Thickness(Width>=1240?36:20,0,Width>=1240?36:20,12)};
             ScrollViewer statusScroll;
             _statusBox=MakeTerminalBox(out _logTitle,out _copyStatus,out statusScroll,out _pageLog);
             _copyStatus.Click+=delegate{CopyToClipboard(_pageLog.Text,_copyStatus);};
             _terminalHost.Children.Add(_installBox);_terminalHost.Children.Add(_signerBox);_terminalHost.Children.Add(_statusBox);
+            SetTerminal(false);
             DockPanel.SetDock(_terminalHost,Dock.Bottom);pages.Children.Add(_terminalHost);
             pages.Children.Add(contentHost);workspace.Children.Add(pages);
             Action resizeRail=delegate {
@@ -901,7 +915,7 @@ namespace ChanganApp
                 <Setter Property='Control.Template'>
                     <Setter.Value>
                         <ControlTemplate>
-                            <Rectangle Margin='-2' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='12' RadiusY='12' SnapsToDevicePixels='True'/>
+                            <Rectangle Margin='-2' Stroke='#38BDF8' StrokeThickness='1' StrokeDashArray='2 2' RadiusX='12' RadiusY='12' SnapsToDevicePixels='False'/>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -912,7 +926,7 @@ namespace ChanganApp
         <Setter.Value>
             <ControlTemplate TargetType='ListBoxItem'>
                 <Border x:Name='bd' Background='#141728' BorderBrush='#232A45'
-                        BorderThickness='1' CornerRadius='10' SnapsToDevicePixels='True'>
+                        BorderThickness='1' CornerRadius='10' SnapsToDevicePixels='False'>
                     <ContentPresenter/>
                 </Border>
                 <ControlTemplate.Triggers>
@@ -1338,14 +1352,19 @@ namespace ChanganApp
             genStack.Children.Add(_autoOpenDesc);
 
             // ADB Password
-            _adbPwdBox = new TextBox
-            {
-                Width = 240,
-                MinHeight = Theme.Layout.ControlHeight,
-                FontSize = Theme.Type.Body,
-                Text = _settings.AdbPassword
-            };
-            genStack.Children.Add(MakeSettingRow(out _adbPwdLabel, out _adbPwdDesc, _adbPwdBox));
+            _adbPwdBox = new PasswordBox { Password=_settings.AdbPassword,Background=BrushHex("Surface"),
+                Foreground=BrushHex("TextPrimary"),BorderBrush=BrushHex("Border"),Padding=new Thickness(10,0,0,0),
+                VerticalContentAlignment=VerticalAlignment.Center,MinHeight=Theme.Layout.ControlHeight,FontSize=Theme.Type.Body };
+            _visiblePwd=new TextBox{Visibility=Visibility.Collapsed,MinHeight=Theme.Layout.ControlHeight,FontSize=Theme.Type.Body};
+            _visiblePwd.TextChanged+=delegate{if(_visiblePwd.Visibility==Visibility.Visible)_adbPwdBox.Password=_visiblePwd.Text;};
+            _revealPwd=MakeSecondaryButton("",10,6);
+            _revealPwd.Margin=new Thickness(8,0,0,0);
+            _revealPwd.Click+=delegate{RevealPassword(_visiblePwd.Visibility!=Visibility.Visible);};
+            var passwordRow=new DockPanel{Width=270};
+            DockPanel.SetDock(_revealPwd,Dock.Right);passwordRow.Children.Add(_revealPwd);
+            var fields=new Grid();fields.Children.Add(_adbPwdBox);fields.Children.Add(_visiblePwd);passwordRow.Children.Add(fields);
+            passwordRow.IsVisibleChanged+=delegate{if(!passwordRow.IsVisible)RevealPassword(false);};
+            genStack.Children.Add(MakeSettingRow(out _adbPwdLabel, out _adbPwdDesc, passwordRow));
 
             // Screenshot Save Directory
             var shotRight = new StackPanel { Orientation = Orientation.Horizontal };
@@ -1659,6 +1678,25 @@ namespace ChanganApp
             return cb;
         }
 
+        private void SetTerminal(bool open)
+        {
+            if(_terminalHost==null)return;
+            _terminalHost.Height=open?144:54;
+            foreach(Border box in _terminalHost.Children){
+                var parts=(Tuple<Button,ScrollViewer>)box.Tag;
+                parts.Item1.Content=new System.Windows.Shapes.Path{
+                    Data=Geometry.Parse(open?"M2,4 L8,10 L14,4":"M2,10 L8,4 L14,10"),
+                    Width=16,Height=14,Stroke=BrushHex("Accent"),StrokeThickness=1.8,
+                    StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,
+                    SnapsToDevicePixels=false,UseLayoutRounding=false
+                };
+                parts.Item1.ToolTip=open?MarketText("Terminalı yığ","Collapse terminal","Свернуть терминал"):MarketText("Terminalı aç","Expand terminal","Развернуть терминал");
+                System.Windows.Automation.AutomationProperties.SetName(parts.Item1,(string)parts.Item1.ToolTip);
+                parts.Item2.Visibility=open?Visibility.Visible:Visibility.Collapsed;
+                if(open)parts.Item2.ScrollToEnd();
+            }
+        }
+
         private Border MakeTerminalBox(out TextBlock header, out Button copyBtn, out ScrollViewer scroll, out TextBlock logText)
         {
             var border = new Border
@@ -1673,17 +1711,14 @@ namespace ChanganApp
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            // Terminal Title Bar with Unix/Mac style dots
-            var topBar = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            // Terminal controls
+            var topBar = new Grid();
             topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var dots = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            dots.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = BrushHex("#EF4444"), Margin = new Thickness(0, 0, 5, 0) });
-            dots.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = BrushHex("#F59E0B"), Margin = new Thickness(0, 0, 5, 0) });
-            dots.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = BrushHex("#10B981") });
-            Grid.SetColumn(dots, 0);
+            var toggle=MakeSecondaryButton("",10,3);
+            toggle.Click+=delegate{SetTerminal(_terminalHost.Height<100);};
 
             header = new TextBlock
             {
@@ -1702,7 +1737,7 @@ namespace ChanganApp
             copyBtn.MinHeight = Theme.Layout.ControlHeightSmall;
             Grid.SetColumn(copyBtn, 2);
 
-            topBar.Children.Add(dots);
+            topBar.Children.Add(toggle);
             topBar.Children.Add(header);
             topBar.Children.Add(copyBtn);
             Grid.SetRow(topBar, 0);
@@ -1719,6 +1754,7 @@ namespace ChanganApp
             scroll.Content = logText;
             Grid.SetRow(scroll, 1);
 
+            border.Tag=Tuple.Create(toggle,scroll);
             g.Children.Add(topBar);
             g.Children.Add(scroll);
             border.Child = g;
@@ -1790,7 +1826,7 @@ namespace ChanganApp
 
             var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             label = new TextBlock { FontSize = Theme.Type.Label, FontWeight = FontWeights.SemiBold, Foreground = BrushHex("#F1F5F9"), TextTrimming = TextTrimming.CharacterEllipsis };
-            desc = new TextBlock { FontSize = Theme.Type.Small, Foreground = BrushHex("#8892B0"), Margin = new Thickness(0, 2, 16, 0), TextWrapping = TextWrapping.Wrap, LineHeight = Theme.Type.LineSmall };
+            desc = new TextBlock { FontSize = 13, Foreground = BrushHex("TextSecondary"), Margin = new Thickness(0, 2, 16, 0), TextWrapping = TextWrapping.Wrap, LineHeight = Theme.Type.LineSmall };
             left.Children.Add(label);
             left.Children.Add(desc);
             Grid.SetColumn(left, 0);
@@ -1926,7 +1962,7 @@ namespace ChanganApp
             Title = T("AppTitle");
             _titleText.Text = T("HeaderName");
             _subtitleText.Text = T("AppSubtitle");
-            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3)+" β1";
+            _badgeText.Text = Updates.Current;
 
             _systemCaption.Text=_settings.Language=="az"?"SİSTEM":_settings.Language=="ru"?"СИСТЕМА":"SYSTEM";
             var searchText=new TextBlock();
@@ -1973,6 +2009,10 @@ namespace ChanganApp
             string[] methodKeys={"SignModeAsk","SignedStd","Std","SignedAlt","Alt"};
             for(int i=0;i<methodKeys.Length;i++) ((ComboBoxItem)_quickMode.Items[i]).Content=T(methodKeys[i]);
             _queueHeader.Text=T("Queue"); UpdateCar();
+            SetTerminal(_terminalHost.Height>100);
+            _optGrantPerms.ToolTip=T("OptGrantPerms")+" (-g)";
+            _optReinstall.ToolTip=T("OptReinstall")+" (-r)";
+            DisabledHint(_signStandaloneBtn,_signing?T("SigningBtn"):T("SignerDropTitle"));
             _optGrantPerms.Content = T("OptGrantPerms");
             _optReinstall.Content = T("OptReinstall");
             // Foreground-bound variant: the glyph must track the label in both states.
@@ -2040,6 +2080,7 @@ namespace ChanganApp
             ((ComboBoxItem)_signModeCombo.Items[4]).Content = T("Alt");
             _autoOpenCheck.Content = T("AutoOpenFolderLabel");
             _autoOpenDesc.Text = T("AutoOpenFolderDesc");
+            RevealPassword(false);
             _adbPwdLabel.Text = T("AdbPasswordLabel");
             _adbPwdDesc.Text = T("AdbPasswordDesc");
             _shotFolderLabel.Text = T("ScreenshotFolderLabel");
@@ -2116,12 +2157,8 @@ namespace ChanganApp
         /// </summary>
         private void ApplyTextRendering()
         {
-            double scale = 1.0;
-            PresentationSource source = PresentationSource.FromVisual(this);
-            if (source != null && source.CompositionTarget != null)
-                scale = source.CompositionTarget.TransformToDevice.M11;
-            bool integral = Math.Abs(scale - 1.0) < 0.01;
-            TextOptions.SetTextFormattingMode(this, integral ? TextFormattingMode.Display : TextFormattingMode.Ideal);
+            TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
+            TextOptions.SetTextHintingMode(this,TextHintingMode.Fixed);
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
         }
 
@@ -2372,6 +2409,7 @@ namespace ChanganApp
         private void SetInstalling(bool busy)
         {
             _isInstalling = busy;
+            if(busy)SetTerminal(true);
             foreach (UIElement element in new UIElement[] { _dropZoneBorder, _fileSelectedCard,
                 _optGrantPerms, _optReinstall, _checkUsb, _deviceCombo, _refreshBtn, _connectBtn,
                 _toolsPanel, _settingsPanel, _themeBtn, _appsPanel })
@@ -2499,6 +2537,7 @@ namespace ChanganApp
 
         private async Task ConnectSelectedDeviceAsync()
         {
+            SetTerminal(true);
             if (_connecting || _isInstalling) return;
             SetConnecting(true);
             try { await ConnectCoreAsync(); }
@@ -2692,12 +2731,14 @@ namespace ChanganApp
         {
             ShowOverview();
             _installBtn.IsEnabled = !_isInstalling && !_connecting && _selectedApkPaths.Count > 0 && !string.IsNullOrEmpty(_selectedSerial);
+            DisabledHint(_installBtn,_isInstalling?T("InstallingBtn"):_selectedSerial==null?T("DeviceRequiredMsg"):T("DropTitle"));
         }
 
         private void AppendInstallLog(string tag, string message)
         {
             Dispatcher.Invoke((Action)(() =>
             {
+                if(tag==T("TagError"))SetTerminal(true);
                 if (IsInstallPrompt(_installLog.Text))
                 {
                     _installLogBuffer.Length = 0;
@@ -2897,6 +2938,7 @@ namespace ChanganApp
             double mb = new FileInfo(file).Length / (1024.0 * 1024.0);
             _signerSelectedFileSize.Text = mb.ToString("F2") + " MB";
             _signStandaloneBtn.IsEnabled = true;
+            _signStandaloneBtn.ToolTip=null;
         }
 
         private async Task OnSignStandaloneApkAsync()
@@ -2906,12 +2948,14 @@ namespace ChanganApp
             if(_signing)return;
             _signing=true; _signerDropBorder.IsEnabled=false;
             _signStandaloneBtn.IsEnabled = false;
+            DisabledHint(_signStandaloneBtn,T("SigningBtn"));
             _signStandaloneBtn.Content = MakeButtonContent(IconSign, T("SigningBtn"));
 
             string dir = Path.GetDirectoryName(_selectedSignerApkPath);
             string baseName = Path.GetFileNameWithoutExtension(_selectedSignerApkPath);
             string outApk = Path.Combine(dir, baseName + "_signed.apk");
 
+            SetTerminal(true);
             _signerLog.Text = string.Format("Target: {0}\nOutput: {1}\n[1/2] cert.jks -> v2...\n", _selectedSignerApkPath, outApk);
             try
             {
@@ -2922,6 +2966,7 @@ namespace ChanganApp
             }
             catch (Exception ex)
             {
+                SetTerminal(true);
                 _signerLog.Text += string.Format("❌ [{0}]: {1}\n", T("TagError"), ex.Message);
             }
             finally
@@ -2929,6 +2974,7 @@ namespace ChanganApp
                 _signing=false; _signerDropBorder.IsEnabled=true;
                 _signStandaloneBtn.Content = MakeButtonContent(IconSign, T(_signing ? "SigningBtn" : "SignNowBtn"));
                 _signStandaloneBtn.IsEnabled = true;
+                _signStandaloneBtn.ToolTip=null;
             }
         }
 
@@ -3010,6 +3056,7 @@ namespace ChanganApp
 
         private async Task LoadAppsAsync()
         {
+            SetTerminal(true);
             if (_appsLoading) return;
             if (string.IsNullOrEmpty(_selectedSerial))
             {
@@ -3039,6 +3086,7 @@ namespace ChanganApp
                 // Apps tab could never refresh again.
                 _appsLoading = false;
                 _appsRefreshBtn.IsEnabled = true;
+                SetTerminal(true);
                 _appsStatusText.Text = string.Format(T("AppActionFailed"), AppsErrorText(ex.Message));
                 return;
             }
@@ -3183,6 +3231,7 @@ namespace ChanganApp
 
         private async Task LaunchSelectedAppAsync()
         {
+            SetTerminal(true);
             var app = GetSelectedApp();
             if (app == null) return;
             if (string.IsNullOrEmpty(_selectedSerial)) { _appsStatusText.Text = T("DeviceRequiredMsg"); return; }
@@ -3194,6 +3243,7 @@ namespace ChanganApp
             bool ok = res.Item1 == 0
                       && outText.IndexOf("No activities found", StringComparison.OrdinalIgnoreCase) < 0
                       && outText.IndexOf("aborted", StringComparison.OrdinalIgnoreCase) < 0;
+            if(!ok)SetTerminal(true);
             _appsStatusText.Text = ok
                 ? string.Format(T("AppLaunched"), app.Name)
                 : string.Format(T("AppActionFailed"), AppsErrorText(outText));
@@ -3201,6 +3251,7 @@ namespace ChanganApp
 
         private async Task ForceStopSelectedAppAsync()
         {
+            SetTerminal(true);
             var app = GetSelectedApp();
             if (app == null) return;
             if (string.IsNullOrEmpty(_selectedSerial)) { _appsStatusText.Text = T("DeviceRequiredMsg"); return; }
@@ -3215,6 +3266,7 @@ namespace ChanganApp
 
         private async Task ClearSelectedAppDataAsync()
         {
+            SetTerminal(true);
             var app = GetSelectedApp();
             if (app == null) return;
             if (string.IsNullOrEmpty(_selectedSerial)) { _appsStatusText.Text = T("DeviceRequiredMsg"); return; }
@@ -3231,6 +3283,7 @@ namespace ChanganApp
 
         private async Task ExportSelectedAppAsync()
         {
+            SetTerminal(true);
             var app = GetSelectedApp();
             if (app == null) return;
             if (string.IsNullOrEmpty(_selectedSerial)) { _appsStatusText.Text = T("DeviceRequiredMsg"); return; }
@@ -3262,12 +3315,14 @@ namespace ChanganApp
             else
             {
                 string outText = (res.Item2 + "\n" + res.Item3).Trim();
+                SetTerminal(true);
                 _appsStatusText.Text = string.Format(T("AppActionFailed"), AppsErrorText(outText));
             }
         }
 
         private async Task ShowSelectedAppInfoAsync()
         {
+            SetTerminal(true);
             var app = GetSelectedApp();
             if (app == null) return;
             if (string.IsNullOrEmpty(_selectedSerial)) { _appsStatusText.Text = T("DeviceRequiredMsg"); return; }
@@ -3276,6 +3331,7 @@ namespace ChanganApp
             var res = await Task.Run(() => RunAdb(string.Format("shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:{0}", pkg), true, true));
             string outText = (res.Item2 + "\n" + res.Item3).Trim();
             bool ok = res.Item1 == 0 && outText.IndexOf("Error", StringComparison.OrdinalIgnoreCase) < 0;
+            if(!ok)SetTerminal(true);
             _appsStatusText.Text = ok
                 ? string.Format(T("AppInfoOpened"), app.Name)
                 : string.Format(T("AppActionFailed"), AppsErrorText(outText));
@@ -3292,6 +3348,7 @@ namespace ChanganApp
             }
             catch (Exception ex)
             {
+                SetTerminal(true);
                 _appsStatusText.Text = string.Format(T("AppActionFailed"), ex.Message);
             }
         }
@@ -3401,6 +3458,7 @@ namespace ChanganApp
 
         private async Task OnTakeScreenshotAsync()
         {
+            SetTerminal(true);
             if (!RequireDevice()) return;
             string dir = Directory.Exists(_settings.ScreenshotFolder)
                 ? _settings.ScreenshotFolder
@@ -3418,18 +3476,22 @@ namespace ChanganApp
                 }
             });
 
+            if(!ok)SetTerminal(true);
             _toolsStatusText.Text = ok ? string.Format(T("ScreenshotSaved"), outFile) : T("ScreenshotFailed");
         }
 
         private async Task OnOpenAndroidSettingsAsync()
         {
+            SetTerminal(true);
             if (!RequireDevice()) return;
             var res = await Task.Run(() => RunAdb("shell am start -a android.settings.SETTINGS", true, true));
+            if(res.Item1!=0)SetTerminal(true);
             _toolsStatusText.Text = res.Item1 == 0 ? T("SettingsOpened") : ("Error: " + res.Item3);
         }
 
         private async Task OnRebootHeadunitAsync()
         {
+            SetTerminal(true);
             if (!RequireDevice()) return;
             if (MessageBox.Show(T("ConfirmRebootMsg"), T("ConfirmRebootTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             await Task.Run(() => RunAdb("reboot", true, false));
@@ -3438,6 +3500,7 @@ namespace ChanganApp
 
         private async Task OnRebootRecoveryAsync()
         {
+            SetTerminal(true);
             if (!RequireDevice()) return;
             if (MessageBox.Show(T("ConfirmRecoveryMsg"), T("ConfirmRecoveryTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             await Task.Run(() => RunAdb("reboot recovery", true, false));
@@ -3446,13 +3509,16 @@ namespace ChanganApp
 
         private async Task OnClearCachesAsync()
         {
+            SetTerminal(true);
             if (!RequireDevice()) return;
             var res = await Task.Run(() => RunAdb("shell pm trim-caches 1000M", true, true));
+            if(res.Item1!=0)SetTerminal(true);
             _toolsStatusText.Text = res.Item1 == 0 ? T("CachesTrimmed") : ("Error: " + res.Item3);
         }
 
         private async Task OnRestartAdbAsync()
         {
+            SetTerminal(true);
             await Task.Run(() =>
             {
                 RunAdb("kill-server", false, false);
@@ -3488,7 +3554,7 @@ namespace ChanganApp
                 _settings.SigningMode = (InstallSigningMode)modeItem.Tag;
 
             _settings.AutoOpenSignedFolder = _autoOpenCheck.IsChecked == true;
-            if (!string.IsNullOrWhiteSpace(_adbPwdBox.Text)) _settings.AdbPassword = _adbPwdBox.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(_adbPwdBox.Password)) _settings.AdbPassword = _adbPwdBox.Password.Trim();
             if (Directory.Exists(_shotFolderBox.Text)) _settings.ScreenshotFolder = _shotFolderBox.Text.Trim();
 
             _settings.Save(_baseDir);
@@ -3506,7 +3572,7 @@ namespace ChanganApp
             SelectComboByTag(_langCombo, _settings.Language);
             _signModeCombo.SelectedIndex = (int)_settings.SigningMode;
             _autoOpenCheck.IsChecked = _settings.AutoOpenSignedFolder;
-            _adbPwdBox.Text = _settings.AdbPassword;
+            _adbPwdBox.Password = _settings.AdbPassword;
             _shotFolderBox.Text = _settings.ScreenshotFolder;
             ApplyThemeChange();
             _settingsStatusText.Text = T("SettingsReset");

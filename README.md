@@ -1,5 +1,11 @@
 # 735 Connect
 
+### v2.2.4 · Windows, Linux & Android
+
+- **EN** — The dashboard shows USB setup steps when disconnected. Queue Store apps before connecting, or install with Changan signing once connected. A different signature can prevent updates to an existing app. The ADB password starts hidden. Settings now has horizontal tabs. The terminal opens during operations and collapses with a rounded chevron. Text and rounded controls use smoother rendering.
+- **AZ** — Cihaz qoşulmayanda əsas paneldə USB bağlantısı üçün addımlar görünür. Mağazadakı tətbiqləri əvvəlcədən növbəyə əlavə et və ya cihazı qoşduqdan sonra Changan imzası ilə quraşdır. Fərqli imza mövcud tətbiqin yenilənməsinə mane ola bilər. ADB parolu ilkin olaraq gizlidir. Ayarlarda üfüqi vərəqlər var. Terminal əməliyyat zamanı açılır və ox düyməsi ilə yığılır. Mətn və dairəvi künarlar daha hamar görünür.
+- **RU** — Без подключения на главной странице видна инструкция по настройке USB. Приложения из магазина можно заранее добавить в очередь или установить с подписью Changan после подключения. Другая подпись может помешать обновлению установленного приложения. Пароль ADB по умолчанию скрыт. В настройках появились горизонтальные вкладки. Терминал раскрывается во время операций и сворачивается кнопкой со стрелкой. Сглаживание улучшает отображение текста и скруглённых углов.
+
 ### v2.3.0-beta.1 · Windows, Linux & Android
 
 - **EN** — The local Store features 735 Soundpad and DVR Share first, followed by HeliBoard, Waze, NewPipe, microG and Morphe microG. Only GitHub, F-Droid and APKMirror are used. Select the standalone Waze 4.107.1.0 APK manually after downloading it from APKMirror. The Store checks the package ID and SHA-256. Queue an APK to use your normal preferences or install it separately with mandatory Changan signing. A different signature can prevent updates to an existing app.
@@ -106,11 +112,11 @@ Windows və Linux paketlərində yalnız versiya nömrəsi yenilənib.
 
 | Platform | Packages |
 |---|---|
-| Windows 10/11 | [735 Connect v2.2.3](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.3) |
-| Linux x86-64 | [Portable archive and DEB](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.3) · [Setup](linux/README.txt) |
-| Android 9+ phone with USB host | [735 Connect Mobile APK](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.3) |
+| Windows 10/11 | [735 Connect v2.2.4](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.4) |
+| Linux x86-64 | [Portable archive and DEB](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.4) · [Setup](linux/README.txt) |
+| Android 9+ phone with USB host | [735 Connect Mobile APK](https://github.com/mintess-jpg/735-Connect/releases/tag/v2.2.4) |
 
-Desktop v2.2.3 is available for Windows and Linux. For manual installation, extract the entire 735 Connect Windows ZIP and open `735 Connect.exe`. The legacy ZIP is for older updaters. Linux needs glibc, X11 or XWayland and system ADB.
+Desktop v2.2.4 is available for Windows and Linux. For manual installation, extract the entire 735 Connect Windows ZIP and open `735 Connect.exe`. The legacy ZIP is for older updaters. Linux needs glibc, X11 or XWayland and system ADB.
 
 ![735 Connect Windows preview with Qiyuan A05 pixel artwork](docs/windows.png)
 

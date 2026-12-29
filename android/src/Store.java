@@ -11,7 +11,19 @@ import javax.net.ssl.HttpsURLConnection;
 
 final class Store {
  static String local(String az,String en,String ru){return Lang.lang==0?az:Lang.lang==2?ru:en;}
+ static String glyph(String name){
+  switch(name){
+   case "735 Soundpad":return "♫";
+   case "DVR Share":return "◉";
+   case "HeliBoard":return "⌨";
+   case "Waze":return "➤";
+   case "NewPipe":return "▶";
+   case "microG":return "µG";
+   default:return name.substring(0,1);
+  }
+ }
  static void show(Main m){
+  java.util.List<Button> directButtons=new java.util.ArrayList<>();
   Dialog dialog=new Dialog(m,android.R.style.Theme_Material_NoActionBar);
   ScrollView scroll=new ScrollView(m);scroll.setBackgroundColor(m.BG);
   LinearLayout list=m.panel(null,false,false);scroll.addView(list);
@@ -29,12 +41,19 @@ final class Store {
     if(!manual&&!host.equals("github.com")&&!host.equals("f-droid.org"))throw new IOException();
     if(index==0||index==2)m.text(list,index==0?"735   /   "+local("Bizim tətbiqlər","Our apps","Наши приложения"):local("Digər tətbiqlər","More apps","Другие приложения"),14,m.MINT,m.mono);
     LinearLayout card=m.panel(list,false,true);
-    m.text(card,row[0],19,index++<2?m.MINT:m.TEXT,m.bold);
-    m.text(card,(manual?"APKMirror":host.equals("github.com")?"GitHub":"F-Droid")+"   /   "+row[1],12,m.MUTED,m.mono);
+    LinearLayout heading=m.panel(card,true,false);
+    int tint=(m.MINT&0xffffff)|0x25000000;
+    TextView icon=m.text(null,glyph(row[0]),19,m.MINT,m.bold);
+    icon.setGravity(android.view.Gravity.CENTER);icon.setBackground(m.box(tint));m.slot(heading,icon,38,38);
+    TextView title=m.text(null,row[0],19,m.TEXT,m.bold);m.slot(heading,title,0,40);
+    title.getLayoutParams().height=-2;
+    if(index++<2){android.graphics.drawable.GradientDrawable border=m.box(m.CARD);border.setStroke(m.dp(1),m.MINT);card.setBackground(border);}
+    TextView badge=m.text(card,(manual?"APKMirror":host.equals("github.com")?"GitHub":"F-Droid")+"  ·  "+row[1],13,m.MINT,m.regular);
+    badge.getLayoutParams().width=-2;badge.setPadding(m.dp(9),m.dp(4),m.dp(9),m.dp(4));badge.setBackground(m.box(tint));
     m.text(card,local(row[5],row[6],row[7]),14,m.TEXT,null);
-    LinearLayout actions=m.panel(card,true,false);
+    LinearLayout actions=m.panel(card,false,false);
     for(boolean direct:new boolean[]{false,true}){
-     m.button(actions,direct?Lang.t("Quraşdır")+" · Changan":local("+ Növbəyə","+ Queue","+ В очередь"),direct,()->{
+     Button action=m.button(m.panel(actions,true,false),direct?local("Changan imzası ilə quraşdır","Install with Changan signing","Установить с подписью Changan"):local("+ Növbəyə əlavə et","+ Add to queue","+ В очередь"),direct,()->{
       if(m.installer.working||!m.scan.isEnabled()||direct&&m.bridge==null){
        Toast.makeText(m,direct&&m.bridge==null?local("Cihazı qoş","Connect a device","Подключите устройство"):local("Gözlə","Please wait","Подождите"),Toast.LENGTH_SHORT).show();return;
       }
@@ -53,9 +72,19 @@ final class Store {
         catch(Exception e){m.log(row[3]);}
        });
      });
+     if(direct)directButtons.add(action);
     }
    }
-  }catch(Exception e){m.log(e.toString());return;}
+  }catch(Exception e){m.expandTerminal(true);m.log(e.toString());return;}
+  m.refreshStore=()->{
+   boolean ready=m.bridge!=null&&!m.installer.working&&m.scan.isEnabled();
+   for(Button b:directButtons){
+    b.setEnabled(ready);b.setAlpha(ready?1f:.45f);
+    b.setTooltipText(ready?null:m.bridge==null?Lang.t("Əvvəl qoşul"):local("Gözlə","Please wait","Подождите"));
+   }
+  };
+  m.refreshStore.run();
+  dialog.setOnDismissListener(d->m.refreshStore=null);
   dialog.setContentView(scroll);dialog.show();
  }
  static InputStream download(String source)throws Exception{

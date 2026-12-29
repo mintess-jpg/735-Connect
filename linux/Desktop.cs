@@ -133,7 +133,7 @@ namespace ChanganApp
         }
         Button Btn(string title,Func<Task> fn,bool primary=false){
             var b=new Button{Content=title,Background=primary?accent:bg,Foreground=primary?onAccent:ink,
-                FontWeight=FontWeight.SemiBold,FontSize=13,MinHeight=35,Padding=new Thickness(13,6),CornerRadius=new CornerRadius(10),
+                FontWeight=FontWeight.SemiBold,FontSize=13,MinHeight=40,Padding=new Thickness(13,6),CornerRadius=new CornerRadius(10),
                 BorderBrush=primary?accent:rule,BorderThickness=new Thickness(1),HorizontalContentAlignment=HorizontalAlignment.Center};
             b.Click+=async(s,e)=>await Execute(fn);
             return b;
@@ -162,10 +162,47 @@ namespace ChanganApp
             finally{busy=false;layout.IsEnabled=true;}
         }
         void Log(string line){
+            if(line.Contains(T("TagError")))SetTerminal(true);
             if(!string.IsNullOrEmpty(config.Password))line=line.Replace(config.Password,"***");
             journal+=DateTime.Now.ToString("HH:mm:ss")+"   "+line+"\n";
             if(journal.Length>120000)journal=journal.Substring(journal.Length-120000);
             console.Text=journal;console.CaretIndex=journal.Length;
+        }
+        Button terminalButton;
+        bool terminalOpen;
+        void SetTerminal(bool open){
+            terminalOpen=open;
+            if(terminalButton==null)return;
+            console.IsVisible=open;
+            console.Height=86;
+            var hint=open?MarketText("Terminalı yığ","Collapse terminal","Свернуть терминал"):MarketText("Terminalı aç","Expand terminal","Развернуть терминал");
+            ToolTip.SetTip(terminalButton,hint);
+            Avalonia.Automation.AutomationProperties.SetName(terminalButton,hint);
+            terminalButton.Content=new Avalonia.Controls.Shapes.Path{
+                Width=16,Height=14,Stroke=accent,StrokeThickness=1.8,StrokeLineCap=PenLineCap.Round,StrokeJoin=PenLineJoin.Round,
+                Data=Geometry.Parse(open?"M2,4 L8,10 L14,4":"M2,10 L8,4 L14,10")};
+            if(open)console.CaretIndex=journal.Length;
+        }
+        void Hint(Control button,string message){
+            ToolTip.SetShowOnDisabled(button,true);
+            if(!button.IsEnabled)ToolTip.SetTip(button,message);
+        }
+        string GuideTitle(){return MarketText("USB təlimatı","USB guide","Инструкция USB");}
+        string SignedInstall(){return MarketText("Changan imzası ilə quraşdır","Install with Changan signing","Установить с подписью Changan");}
+        Border Badge(string text){
+            return new Border{CornerRadius=new CornerRadius(9),Padding=new Thickness(10,6),
+                Background=new SolidColorBrush(((ISolidColorBrush)accent).Color,.13),Child=Label(text,14,accent,true)};
+        }
+        string AppGlyph(string name){
+            switch(name){
+                case "735 Soundpad":return "♫";
+                case "DVR Share":return "◉";
+                case "HeliBoard":return "⌨";
+                case "Waze":return "➤";
+                case "NewPipe":return "▶";
+                case "microG":return "µG";
+                default:return name.Substring(0,1);
+            }
         }
         bool demo;
         int lastTab=-1;
@@ -257,7 +294,7 @@ namespace ChanganApp
             int ci=Math.Max(0,Array.IndexOf(colors,config.Accent));
             accent=ColorOf((light?new[]{"#00674F","#A6400E","#A2244B","#815700"}:new[]{"#66E7BF","#F08A3C","#FF96AB","#F4C559"})[ci]);
             bg=ColorOf(light?"#F4F0E8":"#101113");paper=ColorOf(light?"#FFFDF8":"#1A1C1F");
-            ink=ColorOf(light?"#17140F":"#F6F7F9");muted=ColorOf(light?"#574F40":"#A5ABB4");
+            ink=ColorOf(light?"#17140F":"#F6F7F9");muted=ColorOf(light?"#574F40":"#BAC0C8");
             rule=ColorOf(light?"#D8CFBE":"#303236");onAccent=ColorOf(light?"#FFFFFF":"#15110C");
             if(!light && config.Oled){bg=ColorOf("#000000");paper=ColorOf("#0B0B0B");}
             if(Regex.IsMatch(config.Accent??"","^#[0-9A-Fa-f]{6}$")){
@@ -271,10 +308,10 @@ namespace ChanganApp
             Resources["CheckBoxCheckGlyphForegroundChecked"]=onAccent;
             Resources["ControlCornerRadius"]=new CornerRadius(10);
             var chrome=light?paper:ColorOf(config.Oled?"#000000":"#17181B");
-            layout=new Grid{RowDefinitions=new RowDefinitions("72,0,*,136"),ColumnDefinitions=new ColumnDefinitions(Width>=1240?"242,0,*":"218,0,*"),Background=bg,IsEnabled=!busy};
+            layout=new Grid{RowDefinitions=new RowDefinitions("72,0,*,Auto"),ColumnDefinitions=new ColumnDefinitions(Width>=1240?"242,0,*":"218,0,*"),Background=bg,IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(24,0,0,0),VerticalAlignment=VerticalAlignment.Center};
             brand.Children.Add(new Image{Source=Picture("assets/mark.png"),Width=81,Height=27});
-            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.3.0-beta.1",11,muted));
+            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.2.4",11,muted));
             var bar=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto,Auto")};
             Put(bar,brand,0);
             var search=Click("",FindTab);
@@ -318,14 +355,22 @@ namespace ChanganApp
                 FontFamily=new FontFamily("avares://Changan735/fonts#Geist Mono, monospace"),FontSize=12,TextWrapping=TextWrapping.Wrap,
                 BorderThickness=new Thickness(0)};
             var bottom=new Grid{RowDefinitions=new RowDefinitions("Auto,*"),ColumnDefinitions=new ColumnDefinitions("*,Auto")};
-            Put(bottom,Label(">_    "+T(tab==5?"ConsoleTitle":"TerminalHeader"),13,accent,true),0);
+            terminalButton=Click("",()=>SetTerminal(!terminalOpen));
+            terminalButton.Padding=new Thickness(10,4);
+            var head=new StackPanel{Orientation=Orientation.Horizontal,Spacing=12};
+            head.Children.Add(terminalButton);head.Children.Add(Label(T(tab==5?"ConsoleTitle":"TerminalHeader"),13,ink,true));
+            Put(bottom,head,0);
+            SetTerminal(terminalOpen);
             Put(bottom,Btn(T("CopyLogs"),async()=>await Clipboard.SetTextAsync(journal)),0,1);
             Put(bottom,console,1,0,2);var card=Card(bottom);card.Padding=new Thickness(22,10);card.Margin=new Thickness(Width>=1240?36:30,0,Width>=1240?36:30,12);card.Background=bg;
+            RenderOptions.SetEdgeMode(layout,EdgeMode.Antialias);
+            RenderOptions.SetTextRenderingMode(layout,TextRenderingMode.Antialias);
             Put(layout,card,3,1,2);Content=layout;
             console.CaretIndex=journal.Length;
         }
         string MarketText(string az,string en,string ru){return StoreEntry.Local(config.Lang,az,en,ru);}
         async Task FetchApp(StoreEntry entry,bool direct){
+            SetTerminal(true);
             var serial=dev.Serial;
             string connect=MarketText("Cihazı qoş və yenidən cəhd et.","Connect the device and retry.","Подключите устройство и повторите.");
             if(direct&&string.IsNullOrEmpty(serial)){Log(connect);return;}
@@ -339,7 +384,7 @@ namespace ChanganApp
             var file=await Task.Run(()=>entry.Fetch(selected));
             if(!direct){tab=0;Add(new[]{file});return;}
             if(serial!=dev.Serial){Log(connect);return;}
-            if(await Choose(entry.Name+" "+entry.Version+"  →  "+serial,new[]{MarketText("Quraşdır","Install","Установить")+" · Changan"})==1&&serial==dev.Serial)await InstallBatch(file);
+            if(await Choose(entry.Name+" "+entry.Version+"  →  "+serial,new[]{SignedInstall()})==1&&serial==dev.Serial)await InstallBatch(file);
         }
         Control Overview(){
             var section=Stack(Label(T(tabs[tab]),Width>=1240?31:27,ink,true));section.Spacing=18;
@@ -348,9 +393,16 @@ namespace ChanganApp
                 foreach(var entry in StoreEntry.Read(config.Lang)){
                     if(index==0||index==2)section.Children.Add(Label(index==0?"735   /   "+MarketText("Bizim tətbiqlər","Our apps","Наши приложения"):MarketText("Digər tətbiqlər","More apps","Другие приложения"),14,accent,true));
                     var desc=Label(entry.Description,14,muted);desc.TextWrapping=Avalonia.Media.TextWrapping.Wrap;
-                    var card=Card(Stack(Row(Label(entry.Name,19,ink,true),Label(entry.Source+"   /   "+entry.Version,12,muted)),desc,
+                    var install=Btn(SignedInstall(),()=>FetchApp(entry,true),true);
+                    install.IsEnabled=!string.IsNullOrEmpty(dev.Serial);Hint(install,T("DeviceRequiredMsg"));
+                    var title=new Grid{ColumnDefinitions=new ColumnDefinitions("Auto,*,Auto")};
+                    Put(title,Badge(AppGlyph(entry.Name)),0);
+                    var name=Label(entry.Name,19,ink,true);name.Margin=new Thickness(12,0);Put(title,name,0,1);
+                    Put(title,Badge(entry.Source+"  ·  "+entry.Version),0,2);
+                    var card=Card(Stack(title,desc,
                         Row(Btn(MarketText("+ Növbəyə əlavə et","+ Add to queue","+ В очередь"),()=>FetchApp(entry,false)),
-                            Btn(MarketText("Quraşdır","Install","Установить")+"  ·  Changan",()=>FetchApp(entry,true),true))));
+                            install)));
+                    card.Margin=new Thickness(0,0,12,0);
                     if(index++<2)card.BorderBrush=accent;
                     section.Children.Add(card);
                 }
@@ -371,10 +423,14 @@ namespace ChanganApp
                 var tile=Card(Stack(IconLabel(7+i,titles[i],ink),Label(values[i],23,ink,true),Label(note,13,muted)));
                 tile.Padding=new Thickness(21);tile.Margin=new Thickness(7,0);Put(metrics,tile,0,i);
             }
-            section.Children.Add(metrics);
+            if(shown!=null)section.Children.Add(metrics);
+            else section.Children.Add(Card(Stack(
+                Label("1    "+MarketText("Avtomobili USB məlumat kabeli ilə qoş.","Connect the car with a USB data cable.","Подключите автомобиль USB-кабелем для передачи данных."),14,muted),
+                Label("2    "+MarketText("USB sazlamasını aktiv et və icazə sorğusunu təsdiqlə.","Enable USB debugging and approve the authorization prompt.","Включите отладку по USB и подтвердите запрос доступа."),14,muted),
+                Label("3    "+MarketText("Siyahını yenilə, cihazı seç və qoşul.","Refresh the list, select a device and click Connect.","Обновите список, выберите устройство и нажмите «Подключить»."),14,muted))));
             var summary=new Grid{ColumnDefinitions=new ColumnDefinitions("Auto,*,Auto")};Put(summary,new Border{Child=Glyph(0,accent),Padding=new Thickness(14),CornerRadius=new CornerRadius(11),Background=bg,Margin=new Thickness(0,0,15,0)},0);
             Put(summary,Stack(Label(T("QueueName"),18,ink,true),Label(queue.Count+" "+T("FileUnit"),13,muted)),0,1);
-            var open=Click(T("OpenQueue")+"   →",()=>{tab=0;Draw();});open.Height=44;Put(summary,open,0,2);
+            var open=Click(T("OpenQueue")+"   →",()=>{tab=0;Draw();});open.Height=40;Put(summary,open,0,2);
             var queueCard=Card(summary);queueCard.Height=97;queueCard.Padding=new Thickness(21);section.Children.Add(queueCard);
             return section;
         }
@@ -395,11 +451,12 @@ namespace ChanganApp
             refresh.Padding=check.Padding=new Thickness(4,6);
             Put(actions,refresh,0);Put(actions,check,0,1);
             var title=Label("●   "+(online?T("UsbOnline"):config.Lang=="az"?"Qoşulmayıb":config.Lang=="ru"?"Нет подключения":"Disconnected"),13,online?accent:muted,true);
-            var detail=Label(online?model+" · Android "+version:devices.Length==0?T("NoDevicesDetected"):T("Device"),12,muted);
+            var detail=Label(online?model+" · Android "+version:devices.Length==0?T("NoDevicesDetected"):T("Device"),13,muted);
             detail.MaxHeight=35;
             var content=Stack(title,detail,choose,actions,connect);
             content.Spacing=7;
-            return new Border{Child=content,BorderBrush=rule,BorderThickness=new Thickness(0,1,0,0),Padding=new Thickness(0,14,0,0)};
+            Hint(connect,T("ConnectHint"));Hint(check,T("ConnectHint"));
+            var panel=Card(content);panel.Padding=new Thickness(10,14);return panel;
         }
         Control Connection(){
             int i=DetectModel(model);
@@ -408,13 +465,14 @@ namespace ChanganApp
             var car=new Border{Background=accent,Height=144,OpacityMask=new ImageBrush(Picture("assets/trace"+art+".png")){Stretch=Stretch.Uniform}};
             RenderOptions.SetBitmapInterpolationMode(car,BitmapInterpolationMode.None);
             car.Height=Height>=860?219:188;
-            var install=Click(T("TabInstall")+"   ↗",()=>{tab=0;Draw();},true);
-            var shop=Click(T("Market"),()=>{tab=6;Draw();});install.Height=shop.Height=44;
-            var info=Stack(Label("●   "+(dev.Serial==null?(demo?"DEMO":T("PreviewCar")):T("UsbOnline")),12,accent),
-                Label(dev.Serial!=null&&i<0?model:Models[art],Width>=1240?42:32,ink,true),
+            bool offline=dev.Serial==null&&!demo;
+            var install=offline?Click(GuideTitle(),()=>{settingsPage=4;tab=4;Draw();},true):Click(T("TabInstall")+"   ↗",()=>{tab=0;Draw();},true);
+            var shop=Click(T("Market"),()=>{tab=6;Draw();});install.Height=shop.Height=40;
+            var info=Stack(Label("●   "+(dev.Serial==null?(demo?"DEMO":devices.Length==0?T("NoDevicesDetected"):MarketText("Qoşulmayıb","Disconnected","Нет подключения")):T("UsbOnline")),13,offline?Brush.Parse("#EA786F"):accent),
+                Label(offline?MarketText("USB bağlantısı","USB connection","USB-подключение"):dev.Serial!=null&&i<0?model:Models[art],offline?(Width>=1240?36:26):Width>=1240?42:32,ink,true),
                 Label(dev.Serial==null?(demo?"Android 9   ·   API 28   ·   arm64-v8a":T("ConnectHint")):"Android "+version+"   ·   API "+(profile==null?"—":profile.Api.ToString()),14,muted),
                 Row(install,shop));info.VerticalAlignment=VerticalAlignment.Center;
-            var hero=new Grid{ColumnDefinitions=new ColumnDefinitions("44*,56*")};
+            var hero=new Grid{ColumnDefinitions=new ColumnDefinitions(offline?"56*,44*":"44*,56*")};
             Put(hero,info,0);Put(hero,car,0,1);return hero;
         }
         DeviceProfile profile;
@@ -431,6 +489,7 @@ namespace ChanganApp
             Draw();if(serial!=null && (startup||previous==serial))await Connect();else if(serial==null)Log(T("NoDevicesDetected")+"\n"+result);
         }
         async Task Connect(){
+            SetTerminal(true);
             Disconnect();
             if(serial==null){Log(T("DeviceRequiredMsg"));return;}
             dev.Serial=serial;
@@ -500,11 +559,31 @@ namespace ChanganApp
             }
             var install=Btn(T("InstallBtn"),Install,true);install.IsEnabled=dev.Serial!=null && queue.Count!=0;
             install.HorizontalAlignment=HorizontalAlignment.Stretch;
-            var body=Stack(Label(T("QueueName")+"  /  "+queue.Count,18,ink,true),
-                Row(Btn(T("AddFile"),async()=>{Add(await Pick(true));}),Click(T("ClearFiles"),()=>{queue.Clear();Draw();})),
-                queue.Count==0?(Control)new Border{BorderBrush=rule,BorderThickness=new Thickness(1),Padding=new Thickness(14),MinHeight=90,Child=Label(T("DropTitle"),14,muted)}:new ScrollViewer{MaxHeight=115,Content=files},
-                Label(T("Method"),12,muted),Select(methods.Select(T).ToArray(),mode,n=>mode=n),
-                Row(Tick(T("OptGrantPerms"),grant,v=>grant=v),Tick(T("OptReinstall"),replace,v=>replace=v)),install);
+            Hint(install,dev.Serial==null?T("DeviceRequiredMsg"):T("DropTitle"));
+            var permissions=Tick(T("OptGrantPerms"),grant,v=>grant=v);
+            var reinstall=Tick(T("OptReinstall"),replace,v=>replace=v);
+            ToolTip.SetTip(permissions,T("OptGrantPerms")+" (-g)");
+            ToolTip.SetTip(reinstall,T("OptReinstall")+" (-r)");
+            var drop=Btn("",async()=>Add(await Pick(true)));
+            drop.HorizontalAlignment=HorizontalAlignment.Stretch;drop.VerticalContentAlignment=VerticalAlignment.Center;
+            drop.MinHeight=164;drop.BorderThickness=new Thickness(0);
+            var arrow=new Avalonia.Controls.Shapes.Path{Data=Geometry.Parse("M12,17 V3 M5,10 L12,3 19,10 M3,16 V22 H21 V16"),Width=24,Height=24,Stroke=accent,StrokeThickness=2,HorizontalAlignment=HorizontalAlignment.Center};
+            drop.Content=Stack(arrow,Label(T("DropTitle"),14,muted));
+            Avalonia.Automation.AutomationProperties.SetName(drop,T("DropTitle"));
+            var zone=new Grid();zone.Children.Add(drop);
+            zone.Children.Add(new Avalonia.Controls.Shapes.Rectangle{RadiusX=12,RadiusY=12,Stroke=muted,Opacity=.45,
+                StrokeThickness=1,StrokeDashArray=new Avalonia.Collections.AvaloniaList<double>{5,4},IsHitTestVisible=false});
+            var queueHeader=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto,Auto")};
+            Put(queueHeader,Label(T("QueueName")+"  /  "+queue.Count,18,ink,true),0);
+            if(queue.Count!=0){
+                var clear=Click(T("ClearFiles"),()=>{queue.Clear();Draw();});clear.Margin=new Thickness(0,0,10,0);
+                Put(queueHeader,clear,0,1);
+            }
+            Put(queueHeader,Btn(T("AddFile"),async()=>Add(await Pick(true)),true),0,2);
+            var body=Stack(queueHeader,
+                queue.Count==0?(Control)zone:new ScrollViewer{MaxHeight=190,Content=files},
+                Label(T("Method"),14,muted),Select(methods.Select(T).ToArray(),mode,n=>mode=n),
+                Row(permissions,reinstall),install);
             DragDrop.SetAllowDrop(body,true);
             body.AddHandler(DragDrop.DropEvent,(s,e)=>{if(!busy)Add((e.DataTransfer.TryGetFiles()??Array.Empty<IStorageItem>()).Select(x=>x.TryGetLocalPath()));});
             return body;
@@ -526,6 +605,7 @@ namespace ChanganApp
         }
         Task Install(){return InstallBatch(null);}
         async Task InstallBatch(string storeFile){
+            SetTerminal(true);
             if(dev.Serial==null)return;
             int m=storeFile!=null?1:mode==0?await Choose(T("PromptQuestion"),methods.Skip(1).Select(T).ToArray()):mode;
             if(m<1||m>4)return;
@@ -556,12 +636,14 @@ namespace ChanganApp
             return Stack(Label(T("SignerDropSubtitle"),13,muted),
                 Btn(T("BrowseApk"),async()=>{signFile=(await Pick(false)).FirstOrDefault()??signFile;Draw();}),
                 Label(signFile),Label(T("CertSource"),12,muted),Btn(T("SignNowBtn"),async()=>{
+                    SetTerminal(true);
                     if(!File.Exists(signFile)){Log(T("BrowseApk"));return;}
                     var path=Path.Combine(Path.GetDirectoryName(signFile),Path.GetFileNameWithoutExtension(signFile)+"_signed.apk");
                     await Task.Run(()=>Device.Sign(signFile,path));Log(F("SignedSuccess",path));
                 },true));
         }
         async Task LoadApps(){
+            SetTerminal(true);
             string list=await dev.Shell(system?"pm list packages -f":"pm list packages -3 -f");
             packages=AppCatalog.ParsePmList(list).Where(x=>Regex.IsMatch(x.Package,@"^[a-zA-Z0-9_.]+$")).ToList();
             Filter();
@@ -601,6 +683,7 @@ namespace ChanganApp
             if(selected!=null)appList.SelectedIndex=Array.IndexOf(entries,selected);
         }
         async Task AppAction(int n){
+            SetTerminal(true);
             if(appList.SelectedIndex<0){Log(T("AppsHint"));return;}
             var item=((InstalledApp[])appList.Tag)[appList.SelectedIndex];
             string id=item.Package;
@@ -635,6 +718,7 @@ namespace ChanganApp
             Put(body,actions,2);return body;
         }
         async Task Screenshot(){
+            SetTerminal(true);
             var file=await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions{SuggestedFileName="Changan-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".png"});
             if(file==null)return;
             using(var memory=new MemoryStream()){
@@ -645,6 +729,7 @@ namespace ChanganApp
             }
         }
         async Task Reboot(bool recovery){
+            SetTerminal(true);
             if(await Choose(T(recovery?"ConfirmRecoveryMsg":"ConfirmRebootMsg"),new[]{T("Continue")})!=1)return;
             await dev.Run(recovery?new[]{"reboot","recovery"}:new[]{"reboot"});Disconnect();Draw();Log(T("RebootSent"));
         }
@@ -681,11 +766,20 @@ namespace ChanganApp
             var hex=new TextBox{Watermark="#RRGGBB",MaxLength=7,Text=(config.Accent??"").StartsWith("#")?config.Accent:""};
             int preferred=config.Mode;
             var password=new TextBox{PasswordChar='●',Text=config.Password};
-            var grid=new Grid{ColumnDefinitions=new ColumnDefinitions("178,*"),RowDefinitions=new RowDefinitions("*,Auto")};
+            var grid=new Grid{RowDefinitions=new RowDefinitions("Auto,*,Auto")};
+            var field=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto")};
+            string show=MarketText("Göstər","Show","Показать");
+            Button reveal=null;
+            reveal=Click(show,()=>{
+                password.RevealPassword=!password.RevealPassword;
+                reveal.Content=password.RevealPassword?MarketText("Gizlət","Hide","Скрыть"):show;
+            });
+            reveal.Margin=new Thickness(8,0,0,0);
+            Put(field,password,0);Put(field,reveal,0,1);
             var left=Stack(Label(T("SettingsGeneralHeader"),13,accent,true),Label(T("LanguageLabel")),
                 Select(new[]{"Azərbaycan","Русский","English"},lang,v=>lang=v),Label(T("Method")),
-                Select(methods.Select(T).ToArray(),preferred,v=>preferred=v),Label(T("AdbPasswordLabel")),password,
-                Row(Btn(T("DiagSaveBtn"),Diagnostics),Click(T("ClearLogsBtn"),()=>{journal="";console.Text="";})));
+                Select(methods.Select(T).ToArray(),preferred,v=>preferred=v),Label(T("AdbPasswordLabel")),field);
+            var diagnostics=Row(Btn(T("DiagSaveBtn"),Diagnostics),Click(T("ClearLogsBtn"),()=>{journal="";console.Text="";}));
             var updates=UpdateControls();
             left.Children.Add(Btn(config.Lang=="az"?"Görünüşü idxal et":config.Lang=="ru"?"Импорт оформления":"Import appearance",ImportAppearance));
             left.Children.Add(Tick("Demo · Android 9",demo,v=>{demo=v;tab=5;Draw();}));
@@ -699,22 +793,29 @@ namespace ChanganApp
                     dev.Password=config.Password=password.Text??"";config.Mode=mode=preferred;config.Intro=intro;config.Save();Draw();Log(T("SettingsSaved"));
                 },true);
             save.Margin=new Thickness(0,12,0,0);save.HorizontalAlignment=HorizontalAlignment.Right;
-            Put(grid,save,1,1);
-            var views=new Control[]{left,right,updates};
-            var names=new[]{T("BackGeneral"),T("Themes"),config.Lang=="az"?"Yeniləmələr":config.Lang=="ru"?"Обновления":"Updates"};
-            var menu=new StackPanel{Spacing=6,Margin=new Thickness(0,0,16,0)};
+            Put(grid,save,2);
+            var views=new Control[]{left,right,updates,diagnostics,Stack(Label(T("GuideHeader"),14,accent,true),Label(T("GuideBody"),14,ink))};
+            var names=new[]{T("BackGeneral"),T("Themes"),config.Lang=="az"?"Yeniləmələr":config.Lang=="ru"?"Обновления":"Updates",MarketText("Diaqnostika","Diagnostics","Диагностика"),GuideTitle()};
+            var menu=new WrapPanel{Margin=new Thickness(0,0,0,12)};
             var scroll=new ScrollViewer{Content=views[settingsPage],ClipToBounds=true};
+            var selectedTab=new SolidColorBrush(((ISolidColorBrush)accent).Color,.14);
             for(int n=0;n<views.Length;n++){
                 int index=n;
                 var entry=Click(names[n],()=>{
+                    password.RevealPassword=false;reveal.Content=show;
                     settingsPage=index;scroll.Content=views[index];scroll.Offset=new Vector(0,0);
-                    for(int j=0;j<views.Length;j++)((Button)menu.Children[j]).Foreground=j==index?accent:ink;
+                    for(int j=0;j<views.Length;j++){
+                        var button=(Button)menu.Children[j];
+                        button.Foreground=j==index?accent:ink;
+                        button.Background=j==index?selectedTab:bg;
+                    }
                 });
-                entry.Foreground=n==settingsPage?accent:ink;
+                entry.Margin=new Thickness(0,0,6,6);entry.Foreground=n==settingsPage?accent:ink;
+                entry.Background=n==settingsPage?selectedTab:bg;
                 entry.HorizontalAlignment=HorizontalAlignment.Stretch;entry.HorizontalContentAlignment=HorizontalAlignment.Left;
                 menu.Children.Add(entry);
             }
-            Put(grid,menu,0);Put(grid,scroll,0,1);return grid;
+            Put(grid,menu,0);Put(grid,scroll,1);return grid;
         }
         Task Intro(){
             var done=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

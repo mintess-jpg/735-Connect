@@ -77,7 +77,13 @@ class Smoke {
  var usb=(FrameworkElement)Field("_connection").GetValue(w);
  for(int tab=0;tab<7;tab++){
   Call("SwitchTab",tab);
-  if(usb.Parent!=Field("_railDevice").GetValue(w)||((Grid)Field("_terminalHost").GetValue(w)).Height!=124)throw new Exception("Shared USB or terminal layout");
+  var panel=usb.Parent as Border;
+  if(panel==null||panel.Parent!=Field("_railDevice").GetValue(w))throw new Exception("Shared USB panel");
+  var host=(Grid)Field("_terminalHost").GetValue(w);
+  Call("SetTerminal",true);
+  if(host.Height!=144)throw new Exception("Terminal expand");
+  Call("SetTerminal",false);
+  if(host.Height!=54)throw new Exception("Terminal collapse");
  }
  Call("SwitchTab",0);
  var queue=(List<string>)Field("_selectedApkPaths").GetValue(w);

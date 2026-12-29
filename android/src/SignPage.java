@@ -35,12 +35,14 @@ final class SignPage {
  }
  static String local(String az,String en,String ru){return Lang.lang==0?az:Lang.lang==2?ru:en;}
  void ready(String text){
+  if(!text.isEmpty()){m.expandTerminal(true);m.log(text);}
   status.setText(text);
   m.installer.enable(pick,true);
   m.installer.enable(sign,source!=null);
   m.installer.enable(custom,source!=null);
  }
  void busy(String text){
+  m.expandTerminal(true);m.log(text);
   status.setText(text);
   for(Button b:new Button[]{pick,sign,custom})m.installer.enable(b,false);
  }

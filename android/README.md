@@ -1,5 +1,11 @@
 # 735 Connect Mobile
 
+### 2.2.4
+
+- **EN** — The dashboard shows USB setup steps when disconnected. Queue Store apps before connecting, or install with Changan signing once connected. A different signature can prevent updates to an existing app. The ADB password starts hidden. Settings now has horizontal tabs. The terminal opens during operations and collapses with a rounded chevron. Text and rounded controls use smoother rendering.
+- **AZ** — Cihaz qoşulmayanda əsas paneldə USB bağlantısı üçün addımlar görünür. Mağazadakı tətbiqləri əvvəlcədən növbəyə əlavə et və ya cihazı qoşduqdan sonra Changan imzası ilə quraşdır. Fərqli imza mövcud tətbiqin yenilənməsinə mane ola bilər. ADB parolu ilkin olaraq gizlidir. Ayarlarda üfüqi vərəqlər var. Terminal əməliyyat zamanı açılır və ox düyməsi ilə yığılır. Mətn və dairəvi künarlar daha hamar görünür.
+- **RU** — Без подключения на главной странице видна инструкция по настройке USB. Приложения из магазина можно заранее добавить в очередь или установить с подписью Changan после подключения. Другая подпись может помешать обновлению установленного приложения. Пароль ADB по умолчанию скрыт. В настройках появились горизонтальные вкладки. Терминал раскрывается во время операций и сворачивается кнопкой со стрелкой. Сглаживание улучшает отображение текста и скруглённых углов.
+
 ### 2.2.1
 
 - **EN** — Open ☰ or USB / ADB on Android to scan, connect, check the active session or disconnect. The phone supports one ADB device at a time.

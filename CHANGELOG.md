@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.2.4 · Windows, Linux & Android
+
+- **EN** — The dashboard shows USB setup steps when disconnected. Queue Store apps before connecting, or install with Changan signing once connected. A different signature can prevent updates to an existing app. The ADB password starts hidden. Settings now has horizontal tabs. The terminal opens during operations and collapses with a rounded chevron. Text and rounded controls use smoother rendering.
+- **AZ** — Cihaz qoşulmayanda əsas paneldə USB bağlantısı üçün addımlar görünür. Mağazadakı tətbiqləri əvvəlcədən növbəyə əlavə et və ya cihazı qoşduqdan sonra Changan imzası ilə quraşdır. Fərqli imza mövcud tətbiqin yenilənməsinə mane ola bilər. ADB parolu ilkin olaraq gizlidir. Ayarlarda üfüqi vərəqlər var. Terminal əməliyyat zamanı açılır və ox düyməsi ilə yığılır. Mətn və dairəvi künarlar daha hamar görünür.
+- **RU** — Без подключения на главной странице видна инструкция по настройке USB. Приложения из магазина можно заранее добавить в очередь или установить с подписью Changan после подключения. Другая подпись может помешать обновлению установленного приложения. Пароль ADB по умолчанию скрыт. В настройках появились горизонтальные вкладки. Терминал раскрывается во время операций и сворачивается кнопкой со стрелкой. Сглаживание улучшает отображение текста и скруглённых углов.
+
 ## v2.3.0-beta.1 · Windows, Linux & Android
 
 - **EN** — The local Store features 735 Soundpad and DVR Share first, followed by HeliBoard, Waze, NewPipe, microG and Morphe microG. Only GitHub, F-Droid and APKMirror are used. Select the standalone Waze 4.107.1.0 APK manually after downloading it from APKMirror. The Store checks the package ID and SHA-256. Queue an APK to use your normal preferences or install it separately with mandatory Changan signing. A different signature can prevent updates to an existing app.
