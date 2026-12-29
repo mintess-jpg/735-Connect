@@ -274,7 +274,7 @@ namespace ChanganApp
             layout=new Grid{RowDefinitions=new RowDefinitions("72,0,*,136"),ColumnDefinitions=new ColumnDefinitions(Width>=1240?"242,0,*":"218,0,*"),Background=bg,IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(24,0,0,0),VerticalAlignment=VerticalAlignment.Center};
             brand.Children.Add(new Image{Source=Picture("assets/mark.png"),Width=81,Height=27});
-            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.2.2",11,muted));
+            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.2.3",11,muted));
             var bar=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto,Auto")};
             Put(bar,brand,0);
             var search=Click("",FindTab);

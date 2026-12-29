@@ -17,9 +17,11 @@ public class Main extends Activity {
  static int MINT;
  SharedPreferences pref;
  Controls controls;Button menu;String detected="";String automatic="";
+ SignPage signing;
  Installer installer;TextView queueCount;
  protected void onActivityResult(int request,int code,Intent intent){
   super.onActivityResult(request,code,intent);
+  if(signing!=null&&signing.result(request,code,intent))return;
   if(request==ApkPull.SAVE){
    ApkPull pull=controls.pendingPull;controls.pendingPull=null;
    if(pull!=null&&code==RESULT_OK&&intent!=null&&intent.getData()!=null)pull.write(intent.getData());
@@ -133,7 +135,7 @@ public class Main extends Activity {
   int l=Lang.lang;
   return new String[]{Lang.t("İdarə paneli"),Lang.t("APK quraşdır"),
    l==0?"Alətlər":l==1?"Tools":"Инструменты",l==0?"Terminal":l==1?"Terminal":"Терминал",
-   l==0?"Ayarlar":l==1?"Settings":"Настройки"};
+   l==0?"Ayarlar":l==1?"Settings":"Настройки",SignPage.local("APK imzala","Sign APK","Подписать APK")};
  }
  void open(int index){
   boolean changed=section!=index;
@@ -151,7 +153,7 @@ public class Main extends Activity {
  }
  @Override public void onBackPressed(){if(section!=0)open(0);else super.onBackPressed();}
  void glyph(TextView view,int index,int color){
-  int[] ids={R.drawable.nav_0,R.drawable.nav_1,R.drawable.nav_2,R.drawable.nav_3,R.drawable.nav_4,R.drawable.nav_5,R.drawable.nav_6};
+  int[] ids={R.drawable.nav_0,R.drawable.nav_1,R.drawable.nav_2,R.drawable.nav_3,R.drawable.nav_4,R.drawable.nav_5,R.drawable.nav_6,R.drawable.nav_7};
   Drawable icon=getDrawable(ids[index]).mutate();icon.setTint(color);
   view.setCompoundDrawablesRelativeWithIntrinsicBounds(icon,null,null,null);
   view.setCompoundDrawablePadding(dp(12));
@@ -164,11 +166,11 @@ public class Main extends Activity {
   list.setPadding(dp(18),dp(32),dp(18),dp(24));
   ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.mark);
   mark.setScaleType(ImageView.ScaleType.FIT_START);add(list,mark,32,0);
-  text(list,"Connect   /   v2.2.2",14,TEXT,bold);
+  text(list,"Connect   /   v2.2.3",14,TEXT,bold);
   TextView workspace=text(list,Lang.lang==0?"İŞ SAHƏSİ":Lang.lang==1?"WORKSPACE":"РАБОЧАЯ ОБЛАСТЬ",11,MUTED,mono);
   workspace.setPadding(dp(12),dp(26),0,dp(8));
   String[] items=titles();
-  for(int i=0;i<items.length;i++){
+  for(int i:new int[]{0,1,5,2,3,4}){
    final int target=i;
    if(i==2){
     TextView sys=text(list,Lang.lang==0?"SİSTEM":Lang.lang==1?"SYSTEM":"СИСТЕМА",11,MUTED,mono);
@@ -176,7 +178,7 @@ public class Main extends Activity {
    }
    LinearLayout row=panel(list,true,false);
    Button b=button(row,items[i],i==section,()->{dialog.dismiss();open(target);});
-   b.setTextColor(i==section?MINT:TEXT);glyph(b,i,i==section?MINT:MUTED);
+   b.setTextColor(i==section?MINT:TEXT);glyph(b,i==5?7:i,i==section?MINT:MUTED);
    GradientDrawable pill=box(CHROME);pill.setStroke(0,0);
    pill.setColor(i==section?(MINT&0xffffff)|0x25000000:CHROME);
    b.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x23ffffff),pill,null));
@@ -210,7 +212,7 @@ public class Main extends Activity {
   logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
   logo.setImageResource(R.drawable.mark);logo.setContentDescription("735");slot(header,logo,64,40);
   TextView title=text(null,"Connect",18,TEXT,bold);title.setGravity(Gravity.CENTER_VERTICAL);slot(header,title,0,40);
-  TextView tag=text(null,"v2.2.2",12,MUTED,mono);tag.setGravity(Gravity.CENTER);slot(header,tag,78,40);
+  TextView tag=text(null,"v2.2.3",12,MUTED,mono);tag.setGravity(Gravity.CENTER);slot(header,tag,78,40);
   LinearLayout nav=panel(root,true,false);
   home=text(null,Lang.t("İdarə paneli"),25,TEXT,bold);slot(nav,home,0,48);home.getLayoutParams().height=-2;
   LinearLayout car=panel(root,false,true);car.setBackground(vehiclePanel());
@@ -267,7 +269,8 @@ public class Main extends Activity {
    Button b=button(row,labels[i]+"    ›",false,()->this.controls.action(index));
    b.setTypeface(regular);b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(16),dp(13),dp(14),dp(13));options.add(b);
   }
-  sections=new View[][]{{car,usbLink,queue},{work},{tools},{console},{settings}};
+  signing=new SignPage(this,root);
+  sections=new View[][]{{car,usbLink,queue},{work},{tools},{console},{settings},{signing.page}};
   setContentView(shell);open(0);
   if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,new IntentFilter(PERM),RECEIVER_NOT_EXPORTED);else registerReceiver(receiver,new IntentFilter(PERM));
   IntentFilter filter=new IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED);filter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
@@ -351,5 +354,5 @@ public class Main extends Activity {
    }
   });
  }
- protected void onDestroy(){generation++;if(installer!=null)for(Installer.Item item:installer.queue)item.file.delete();if(bridge!=null)bridge.close();worker.shutdownNow();unregisterReceiver(receiver);unregisterReceiver(events);super.onDestroy();}
+ protected void onDestroy(){generation++;if(signing!=null)signing.close();if(installer!=null)for(Installer.Item item:installer.queue)item.file.delete();if(bridge!=null)bridge.close();worker.shutdownNow();unregisterReceiver(receiver);unregisterReceiver(events);super.onDestroy();}
 }
