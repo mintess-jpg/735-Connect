@@ -7,10 +7,11 @@ import java.security.cert.X509Certificate;
 import java.util.*;
 
 final class Signer {
- static void signCopy(InputStream input,char[] password,File source,File dest,int minApi,int dp)throws Exception{
+ static void signCopy(InputStream input,char[] password,File source,File dest,int minApi,int pixels)throws Exception{
   File adjusted=null;
   try{
-   if(dp>0)adjusted=Safezone.create(source,dest.getParentFile(),dp);
+   if(pixels<0)throw new IOException("Safezone");
+   if(pixels>0)adjusted=Safezone.create(source,dest.getParentFile(),pixels);
    sign(input,password,adjusted==null?source:adjusted,dest,minApi);
   }finally{if(adjusted!=null)adjusted.delete();Arrays.fill(password,'\0');}
  }

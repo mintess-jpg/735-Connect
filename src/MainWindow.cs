@@ -2805,8 +2805,10 @@ namespace ChanganApp
                 choice = dlg.Choice;
             }
 
-            int inset=(storeFile==null?queueZone:storeZone).Top;
-            if(inset>0&&choice!=InstallChoice.SignWithCertJks&&choice!=InstallChoice.ExecOutSign){
+            var safeArea=storeFile==null?queueZone:storeZone;
+            int inset=safeArea.Top;
+            if(safeArea.Model!=0&&inset==0){SetTerminal(true);AppendInstallLog(T("TagError"),"Safezone 2.0 · 1–320 px");return;}
+            if(inset!=0&&choice!=InstallChoice.SignWithCertJks&&choice!=InstallChoice.ExecOutSign){
                 SetTerminal(true);AppendInstallLog(T("TagError"),MarketText("Safezone üçün imzalama seç.","Choose signing for Safezone.","Для Safezone выберите подпись."));return;
             }
             bool stream = choice == InstallChoice.ExecOutSign || choice == InstallChoice.ExecOutDirect;
@@ -2830,6 +2832,13 @@ namespace ChanganApp
 
             try
             {
+                if(inset<0){
+                    var response=await Task.Run(()=>RunAdb("shell dumpsys window displays",true,true,serial,15000));
+                    inset=response.Item1==0?ApkLabel.ZoneSelection.Detect(response.Item2):0;
+                    if(serial!=_selectedSerial||inset==0){
+                        AppendInstallLog(T("TagError"),MarketText("Status bar ölçülmədi. USB bağlantısını yoxla və ya px seç.","Cannot measure the status bar. Check USB or select pixels.","Не удалось измерить строку состояния. Проверьте USB или выберите px."));return;
+                    }
+                }
                 tempDir = Path.Combine(Path.GetTempPath(), "changan-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(tempDir);
                 for (int i = 0; i < queue.Count; i++)
@@ -2851,7 +2860,7 @@ namespace ChanganApp
                             if(inset>0){
                                 source=Path.Combine(tempDir,Guid.NewGuid().ToString("N")+".apk");
                                 await Task.Run(()=>ApkLabel.Safezone.Create(srcApk,source,inset));
-                                AppendInstallLog(T("TagInfo"),"Safezone  ·  +"+inset+" dp");
+                                AppendInstallLog(T("TagInfo"),"Safezone 2.0 · "+inset+" px");
                             }
                             await Task.Run(() => InAppApkSigner.SignWithJks(source, signedPath, _jksPath, JksPassword));
                             apkToPush = signedPath;

@@ -300,7 +300,7 @@ namespace ChanganApp
             layout=new Grid{RowDefinitions=new RowDefinitions("72,0,*,Auto"),ColumnDefinitions=new ColumnDefinitions(Width>=1240?"242,0,*":"218,0,*"),Background=bg,IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(24,0,0,0),VerticalAlignment=VerticalAlignment.Center};
             brand.Children.Add(new Image{Source=Picture("assets/mark.png"),Width=81,Height=27});
-            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.3.0 β2",11,muted));
+            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.3.0 β3",11,muted));
             var bar=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto,Auto")};
             Put(bar,brand,0);
             var search=Click("",FindTab);
@@ -378,6 +378,7 @@ namespace ChanganApp
             if(serial!=dev.Serial){Log(connect);return;}
             if(await Choose(entry.Name+" "+entry.Version+"  →  "+serial,new[]{SignedInstall()})==1&&serial==dev.Serial)await InstallBatch(file);
         }
+        string marketQuery="";int marketKind;bool? marketOnline;
         Control Overview(){
             var section=Stack(Label(T(tabs[tab]),Width>=1240?31:27,ink,true));section.Spacing=18;
             if(tab==6){
@@ -413,9 +414,26 @@ namespace ChanganApp
                 Hint(check,T("DeviceRequiredMsg"));
                 section.Children.Add(result);
                 section.Children.Add(ZoneOptions(storeZone));
-                int index=0;
-                foreach(var entry in StoreEntry.Read(config.Lang)){
-                    if(index==0||index==2){var group=Label(index==0?"735   /   "+MarketText("Bizim tətbiqlər","Our apps","Наши приложения"):MarketText("Digər tətbiqlər","More apps","Другие приложения"),14,accent,true);groups.Add(group);section.Children.Add(group);}
+                var snapshot=StoreEntry.Catalog;
+                var entries=StoreEntry.Read(config.Lang).ToList();
+                var refreshLabel=MarketText("Kataloqu yenilə","Refresh catalog","Обновить каталог");
+                Func<System.Threading.Tasks.Task> launch=null;var sync=Btn(refreshLabel,()=>launch());
+                section.Children.Add(sync);
+                Func<bool,System.Threading.Tasks.Task> refresh=async manual=>{
+                    sync.IsEnabled=false;sync.Content="…";
+                    bool ok=await System.Threading.Tasks.Task.Run(()=>StoreEntry.Refresh(manual));
+                    sync.IsEnabled=true;sync.Content=refreshLabel+(ok?"  ✓":"  ·  "+MarketText("Lokal","Local","Локально"));
+                    if(snapshot!=StoreEntry.Catalog&&tab==6&&section.IsLoaded){
+                        marketQuery=search.Text;marketKind=category.SelectedIndex;marketOnline=ok;Draw();
+                    }
+                };
+                launch=async()=>await refresh(true);
+                sync.Loaded+=async(o,e)=>{if(StoreEntry.Due)await refresh(false);};
+                if(marketOnline.HasValue)sync.Content=refreshLabel+(marketOnline.Value?"  ✓":"  ·  "+MarketText("Lokal","Local","Локально"));
+                search.Text=marketQuery;category.SelectedIndex=marketKind;
+                bool featured=false;int index=0;
+                foreach(var entry in entries){
+                    if(index==0||featured!=(entry.Category==1)){var group=Label(entry.Category==1?"735   /   "+MarketText("Bizim tətbiqlər","Our apps","Наши приложения"):MarketText("Digər tətbiqlər","More apps","Другие приложения"),14,accent,true);groups.Add(group);section.Children.Add(group);}
                     var detailsText=entry.Description+(entry.Manual?MarketText("  ·  APK faylını seç","  ·  Select the APK file","  ·  Выберите APK"):"");
                     var desc=Label(detailsText,14,muted);desc.TextWrapping=Avalonia.Media.TextWrapping.Wrap;
                     var install=Btn(SignedInstall(),()=>FetchApp(entry,true,desc),true);
@@ -428,7 +446,7 @@ namespace ChanganApp
                         Row(Btn(MarketText("+ Növbəyə əlavə et","+ Add to queue","+ В очередь"),()=>FetchApp(entry,false,desc)),
                             install)));
                     card.Margin=new Thickness(0,0,12,0);
-                    if(index++<2)card.BorderBrush=accent;
+                    index++;featured=entry.Category==1;if(featured)card.BorderBrush=accent;
                     section.Children.Add(card);
                     cards.Add((queryText,kind,reply)=>{
                         card.IsVisible=entry.Matches(queryText,kind);
@@ -438,7 +456,7 @@ namespace ChanganApp
                 }
                 var empty=Label(T("AppsEmpty"),15,muted);
                 section.Children.Add(empty);
-                cards.Add((q,k,r)=>{empty.IsVisible=!StoreEntry.Read(config.Lang).Any(app=>app.Matches(q,k));result.IsVisible=result.Text!="";});
+                cards.Add((q,k,r)=>{empty.IsVisible=!entries.Any(app=>app.Matches(q,k));result.IsVisible=result.Text!="";});
                 filter();
                 return section;
             }
@@ -585,14 +603,15 @@ namespace ChanganApp
         }
         readonly ApkLabel.ZoneSelection queueZone=new ApkLabel.ZoneSelection(),storeZone=new ApkLabel.ZoneSelection();
         Control ZoneOptions(ApkLabel.ZoneSelection zone){
-            var steps=ApkLabel.ZoneSelection.Steps;
-            var inset=Select(steps.Select(v=>"+"+v+" dp").ToArray(),Array.IndexOf(steps,zone.Top),n=>zone.Top=steps[n]);
-            inset.IsVisible=zone.Model!=0;inset.Width=110;
-            var model=Select(new[]{MarketText("Sönülü","Off","Выкл.")}.Concat(Models).ToArray(),zone.Model,n=>{
-                zone.Model=n;inset.IsVisible=n!=0;inset.SelectedIndex=Array.IndexOf(steps,zone.Top);
+            var inset=new TextBox{Width=90,MaxLength=3,Watermark="1–320",Text=zone.Top>0?zone.Top.ToString():""};
+            var unit=Label("px",13,muted);
+            unit.IsVisible=inset.IsVisible=zone.Model==2||zone.Model>=4;
+            inset.TextChanged+=(o,e)=>{int value;zone.Top=int.TryParse(inset.Text,out value)?value:0;};
+            var model=Select(new[]{MarketText("Sönülü","Off","Выкл."),"Auto · USB",MarketText("Əl ilə","Custom","Вручную"),"Vehicle Center · 149 px"}.Concat(Models).ToArray(),zone.Model,n=>{
+                zone.Model=n;unit.IsVisible=inset.IsVisible=n==2||n>=4;inset.Text=zone.Top>0?zone.Top.ToString():"";
             });
-            model.Width=170;
-            return Row(Label("Safezone",14,muted),model,inset);
+            model.Width=195;
+            return Row(Label("Safezone 2.0",14,muted),model,inset,unit);
         }
         Control InstallView(){
             var files=Stack();
@@ -654,7 +673,16 @@ namespace ChanganApp
             if(dev.Serial==null)return;
             int m=storeFile!=null?1:mode==0?await Choose(T("PromptQuestion"),methods.Skip(1).Select(T).ToArray()):mode;
             if(m<1||m>4)return;
-            int inset=(storeFile==null?queueZone:storeZone).Top;
+            var safeArea=storeFile==null?queueZone:storeZone;
+            int inset=safeArea.Top;
+            if(safeArea.Model!=0&&inset==0){Log("Safezone 2.0 · 1–320 px");return;}
+            if(inset<0){
+                string target=dev.Serial;
+                try{inset=ApkLabel.ZoneSelection.Detect(await dev.Shell("dumpsys window displays"));}
+                catch{inset=0;}
+                if(inset==0||target!=dev.Serial){Log(MarketText("Status bar ölçülmədi. USB bağlantısını yoxla və ya px seç.","Cannot measure the status bar. Check USB or select pixels.","Не удалось измерить строку состояния. Проверьте USB или выберите px."));return;}
+            }
+            if(inset>0)Log("Safezone 2.0 · "+inset+" px");
             if(inset>0&&m!=1&&m!=3){Log(MarketText("Safezone üçün imzalama seç.","Choose signing for Safezone.","Для Safezone выберите подпись."));return;}
             int ok=0;
             var files=storeFile==null?queue.ToArray():new[]{storeFile};

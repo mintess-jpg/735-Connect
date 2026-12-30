@@ -227,24 +227,24 @@ namespace ChanganApp
         ComboBoxItem zoneOff;
         FrameworkElement ZoneOptions(ApkLabel.ZoneSelection zone){
             var panel=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,0,12,0)};
-            panel.Children.Add(DashLabel("Safezone",13));
+            panel.Children.Add(DashLabel("Safezone 2.0",13));
             var model=new ComboBox{Width=155,MinHeight=36,Margin=new Thickness(10,0,8,0)};
-            var off=new ComboBoxItem{Content=MarketText("Sönülü","Off","Выкл.")};model.Items.Add(off);
+            var off=new ComboBoxItem{Content=MarketText("Sönülü","Off","Выкл.")};model.Items.Add(off);model.Items.Add("Auto · USB");model.Items.Add(MarketText("Əl ilə","Custom","Вручную"));model.Items.Add("Vehicle Center · 149 px");
             foreach(var name in Models)model.Items.Add(name);
             if(zone==queueZone)zoneOff=off;
-            var inset=new ComboBox{Width=100,MinHeight=36};
-            foreach(int v in ApkLabel.ZoneSelection.Steps)inset.Items.Add("+"+v+" dp");
+            var inset=new TextBox{Width=82,MinHeight=36,MaxLength=3,VerticalContentAlignment=VerticalAlignment.Center,ToolTip="1–320 px"};
+            var unit=DashLabel(" px",13);
             model.SelectionChanged+=(o,e)=>{
                 zone.Model=Math.Max(0,model.SelectedIndex);
-                inset.Visibility=zone.Model==0?Visibility.Collapsed:Visibility.Visible;
-                inset.SelectedIndex=Array.IndexOf(ApkLabel.ZoneSelection.Steps,zone.Top);
+                unit.Visibility=inset.Visibility=zone.Model==2||zone.Model>=4?Visibility.Visible:Visibility.Collapsed;
+                inset.Text=zone.Top>0?zone.Top.ToString():"";
             };
-            inset.SelectionChanged+=(o,e)=>{if(inset.SelectedIndex>=0)zone.Top=ApkLabel.ZoneSelection.Steps[inset.SelectedIndex];};
+            inset.TextChanged+=(o,e)=>{int value;zone.Top=int.TryParse(inset.Text,out value)?value:0;};
             model.SelectedIndex=zone.Model;
-            panel.Children.Add(model);panel.Children.Add(inset);
+            panel.Children.Add(model);panel.Children.Add(inset);panel.Children.Add(unit);
             return panel;
         }
-        ScrollViewer BuildMarket(){
+        ScrollViewer BuildMarket(string marketQuery="",int marketKind=0,bool? marketOnline=null){
             var list=new StackPanel();
             var cards=new System.Collections.Generic.List<Action<string,int,string>>();
             var groups=new System.Collections.Generic.List<TextBlock>();
@@ -286,10 +286,28 @@ namespace ChanganApp
             DisabledHint(check,T("DeviceRequiredMsg"));
             list.Children.Add(result);
             var zone=ZoneOptions(storeZone);zone.Margin=new Thickness(0,0,0,14);list.Children.Add(zone);
-            int i=0;
-            foreach(var entry in StoreEntry.Read(_settings.Language)){
-                if(i==0||i==2){
-                    var group=DashLabel(i==0?"735   /   "+MarketText("Bizim tətbiqlər","Our apps","Наши приложения"):MarketText("Digər tətbiqlər","More apps","Другие приложения"),14,"Accent",true);
+            var snapshot=StoreEntry.Catalog;
+                var entries=StoreEntry.Read(_settings.Language).ToList();
+                var refreshLabel=MarketText("Kataloqu yenilə","Refresh catalog","Обновить каталог");
+                var sync=MakeSecondaryButton(refreshLabel,12,7);
+                sync.MinHeight=40;sync.HorizontalAlignment=HorizontalAlignment.Left;sync.Margin=new Thickness(0,0,0,18);
+                list.Children.Add(sync);
+                Func<bool,System.Threading.Tasks.Task> refresh=async manual=>{
+                    sync.IsEnabled=false;sync.Content="…";
+                    bool ok=await System.Threading.Tasks.Task.Run(()=>StoreEntry.Refresh(manual));
+                    sync.IsEnabled=true;sync.Content=refreshLabel+(ok?"  ✓":"  ·  "+MarketText("Lokal","Local","Локально"));
+                    if(snapshot!=StoreEntry.Catalog&&_currentTabIndex==6&&list.IsLoaded){
+                        _overviewHost.Child=BuildMarket(search.Text,category.SelectedIndex,ok);
+                    }
+                };
+                sync.Click+=async(o,e)=>await refresh(true);
+                sync.Loaded+=async(o,e)=>{if(StoreEntry.Due)await refresh(false);};
+                if(marketOnline.HasValue)sync.Content=refreshLabel+(marketOnline.Value?"  ✓":"  ·  "+MarketText("Lokal","Local","Локально"));
+                search.Text=marketQuery;category.SelectedIndex=marketKind;
+                bool featured=false;int i=0;
+                foreach(var entry in entries){
+                if(i==0||featured!=(entry.Category==1)){
+                    var group=DashLabel(entry.Category==1?"735   /   "+MarketText("Bizim tətbiqlər","Our apps","Наши приложения"):MarketText("Digər tətbiqlər","More apps","Другие приложения"),14,"Accent",true);
                     group.Margin=new Thickness(0,i==0?0:12,0,12);list.Children.Add(group);groups.Add(group);
                 }
                 var body=new StackPanel();
@@ -315,7 +333,7 @@ namespace ChanganApp
                 install.Click+=async(s,e)=>await FetchApp(entry,true,desc);
                 actions.Children.Add(add);actions.Children.Add(install);body.Children.Add(actions);
                 var card=Surface(body);card.Margin=new Thickness(0,0,8,12);card.Padding=new Thickness(20,16,20,16);
-                if(i++<2)card.BorderBrush=BrushHex("Accent");
+                i++;featured=entry.Category==1;if(featured)card.BorderBrush=BrushHex("Accent");
                 list.Children.Add(card);
                 cards.Add((queryText,kind,reply)=>{
                     card.Visibility=(entry.Matches(queryText,kind))?Visibility.Visible:Visibility.Collapsed;
@@ -325,7 +343,7 @@ namespace ChanganApp
             }
             var empty=DashLabel(T("AppsEmpty"),15,"TextSecondary");
             list.Children.Add(empty);
-            cards.Add((q,k,r)=>{empty.Visibility=(!StoreEntry.Read(_settings.Language).Any(app=>app.Matches(q,k)))?Visibility.Visible:Visibility.Collapsed;result.Visibility=(result.Text!="")?Visibility.Visible:Visibility.Collapsed;});
+            cards.Add((q,k,r)=>{empty.Visibility=(!entries.Any(app=>app.Matches(q,k)))?Visibility.Visible:Visibility.Collapsed;result.Visibility=(result.Text!="")?Visibility.Visible:Visibility.Collapsed;});
             filter();
             return new ScrollViewer{Content=list,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         }
