@@ -23,7 +23,7 @@ final class Store {
   m.text(list,Lang.t("Mağaza"),26,m.TEXT,m.bold);
   EditText search=m.input(local("Tətbiq və ya paket axtar","Search apps or packages","Поиск по приложению или пакету"),false);
   search.setTypeface(m.regular);m.add(list,search,48,12);
-  String[] categories={local("Hamısı","All apps","Все приложения"),"735",local("Klaviatura","Keyboard","Клавиатура"),local("Naviqasiya","Navigation","Навигация"),local("Media","Media","Медиа"),local("Xidmətlər","Services","Сервисы")};
+  String[] categories={local("Hamısı","All apps","Все приложения"),"735",local("Klaviatura","Keyboard","Клавиатура"),local("Naviqasiya","Navigation","Навигация"),local("Media","Media","Медиа"),local("Xidmətlər","Services","Сервисы"),local("Telefon bağlantısı","Phone projection","Проекция телефона")};
   int[] kind={0};
   java.util.List<Runnable> filters=new java.util.ArrayList<>();
   java.util.List<android.view.View> cards=new java.util.ArrayList<>();

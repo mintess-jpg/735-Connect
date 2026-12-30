@@ -1,21 +1,27 @@
 # Changelog
 
+## Store · Mağaza · Магазин
+
+- **EN** — Added [DiPlay 0.2.23](https://github.com/shihabal3amri/DiPlay/releases/tag/v0.2.23) (CarPlay preview) and [DiAuto 0.3.13](https://github.com/shihabal3amri/DiAuto/releases/tag/v0.3.13) (Android Auto). Both officially support BYD only. Changan compatibility is unverified.
+- **AZ** — DiPlay 0.2.23 (CarPlay sınaq versiyası) və DiAuto 0.3.13 (Android Auto) əlavə edildi. Yalnız BYD rəsmi dəstəklənir. Changan uyğunluğu təsdiqlənməyib.
+- **RU** — Добавлены DiPlay 0.2.23 (предварительная версия CarPlay) и DiAuto 0.3.13 (Android Auto). Официально поддерживается только BYD. Совместимость с Changan не подтверждена.
+
 ## v2.3.0-beta.2 · Windows, Linux & Android
 
 ### English
-- Search by name, package or source and filter the seven apps by category.
+- Search by name, package or source and filter the nine apps by category.
 - Connect over USB and choose **Check versions** to compare installed apps with the bundled catalog.
 - See download progress and app icons. Android reuses the verified Waze APK after the first manual import from APKMirror.
 - Improved Windows sidebar spacing and dark theme contrast.
 
 ### Azərbaycan dili
-- Yeddi tətbiqi ad, paket və ya mənbəyə görə axtar və kateqoriya üzrə süzgəcdən keçir.
+- Doqquz tətbiqi ad, paket və ya mənbəyə görə axtar və kateqoriya üzrə süzgəcdən keçir.
 - USB ilə qoşul və **Versiyaları yoxla** düyməsi ilə quraşdırılmış tətbiqləri kataloqla müqayisə et.
 - Endirmə gedişi və tətbiq ikonları görünür. Android-də Waze faylını ilk dəfə APKMirror-dan seçdikdən sonra yoxlanmış nüsxə keşdən istifadə olunur.
 - Windows-da yan menyunun aralıqları və tünd temanın kontrastı düzəldildi.
 
 ### Русский
-- Ищите семь приложений по названию, пакету или источнику и фильтруйте по категории.
+- Ищите девять приложений по названию, пакету или источнику и фильтруйте по категории.
 - Подключитесь по USB и нажмите **Проверить версии**, чтобы сравнить установленные приложения с каталогом.
 - Добавлены значки и индикатор загрузки. После первого ручного импорта из APKMirror Android повторно использует проверенный APK Waze.
 - Исправлены отступы бокового меню и контраст тёмной темы Windows.

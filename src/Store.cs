@@ -12,7 +12,7 @@ namespace ChanganApp {
         internal Stream Icon(){return typeof(StoreEntry).Assembly.GetManifestResourceStream(Package+".png");}
         internal static string[] Categories(string lang){
             return new[]{Local(lang,"Hamısı","All apps","Все приложения"),"735",Local(lang,"Klaviatura","Keyboard","Клавиатура"),
-                Local(lang,"Naviqasiya","Navigation","Навигация"),Local(lang,"Media","Media","Медиа"),Local(lang,"Xidmətlər","Services","Сервисы")};
+                Local(lang,"Naviqasiya","Navigation","Навигация"),Local(lang,"Media","Media","Медиа"),Local(lang,"Xidmətlər","Services","Сервисы"),Local(lang,"Telefon bağlantısı","Phone projection","Проекция телефона")};
         }
         internal bool Matches(string query,int category){
             return (category==0||category==Category)&&(Name+" "+Package+" "+Source).IndexOf(query.Trim(),StringComparison.OrdinalIgnoreCase)>=0;
