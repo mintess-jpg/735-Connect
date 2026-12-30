@@ -9,25 +9,31 @@
 ## v2.3.0-beta.2 · Windows, Linux & Android
 
 ### English
-- Windows now uses 735-Connect ZIPs. Enable preview updates in v2.2.5 to install Beta 2 automatically during the transition. Later releases use only the new name. If you skip Beta 2, install a newer Windows ZIP manually once.
-- Search by name, package or source and filter the nine apps by category.
-- Connect over USB and choose **Check versions** to compare installed apps with the bundled catalog.
-- See download progress and app icons. Android reuses the verified Waze APK after the first manual import from APKMirror.
-- Improved Windows sidebar spacing and dark theme contrast.
+
+- **Store** — Search nine apps by name, package ID or source. Filter by category, including Phone projection for DiPlay and DiAuto.
+- **Check versions** — Connect over USB to see which apps are installed, have an update in the catalog or are newer than the catalog version.
+- **Downloads** — App icons and progress indicators are now visible. Android can reuse a verified Waze APK after the first manual import from APKMirror.
+- **Windows** — Improved sidebar spacing and dark theme contrast. For manual installation, choose `735-Connect-v2.3.0-beta.2-Windows.zip`.
+
+**Updating from v2.2.5** — Enable preview updates to receive Beta 2. The second Windows ZIP is identical and supports the old updater for this release only. If you skip Beta 2, install a later Windows ZIP manually once.
 
 ### Azərbaycan dili
-- Windows yeniləyicisi 735-Connect ZIP fayllarına keçir. Beta 2-ni avtomatik almaq üçün v2.2.5-də önizləmə yeniləmələrini aktiv edin. Sonrakı buraxılışlarda yalnız yeni ad olacaq. Beta 2-ni ötürsəniz, yeni ZIP-i bir dəfə əl ilə quraşdırın.
-- Doqquz tətbiqi ad, paket və ya mənbəyə görə axtar və kateqoriya üzrə süzgəcdən keçir.
-- USB ilə qoşul və **Versiyaları yoxla** düyməsi ilə quraşdırılmış tətbiqləri kataloqla müqayisə et.
-- Endirmə gedişi və tətbiq ikonları görünür. Android-də Waze faylını ilk dəfə APKMirror-dan seçdikdən sonra yoxlanmış nüsxə keşdən istifadə olunur.
-- Windows-da yan menyunun aralıqları və tünd temanın kontrastı düzəldildi.
+
+- **Mağaza** — Doqquz tətbiqi ad, paket adı və ya mənbəyə görə axtarın. DiPlay və DiAuto-nu «Telefon bağlantısı» kateqoriyasında tapa bilərsiniz.
+- **Versiyaları yoxla** — USB ilə qoşulduqdan sonra hansı tətbiqlərin quraşdırıldığını, hansıları üçün kataloqda yeniləmə olduğunu və hansılarının kataloqdakı versiyadan daha yeni olduğunu görün.
+- **Endirmələr** — Tətbiq ikonları və endirmə gedişi görünür. Android-də Waze APK-sını ilk dəfə APKMirror-dan əl ilə seçdikdən sonra yoxlanmış nüsxəni təkrar istifadə edə bilərsiniz.
+- **Windows** — Yan menyudakı aralıqlar və tünd temanın kontrastı düzəldildi. Əl ilə quraşdırmaq üçün `735-Connect-v2.3.0-beta.2-Windows.zip` faylını seçin.
+
+**v2.2.5-dən keçid** — Beta 2-ni almaq üçün önizləmə yeniləmələrini aktiv edin. İkinci Windows ZIP-i eyni paketin köhnə yeniləyici üçün son dəfə verilən nüsxəsidir. Beta 2-ni ötürsəniz, sonrakı Windows versiyasını bir dəfə əl ilə quraşdırın.
 
 ### Русский
-- Обновления Windows переходят на ZIP-файлы 735-Connect. Включите предварительные версии в v2.2.5 для автоматического перехода на Beta 2. Последующие версии используют только новое имя. Если вы пропустите Beta 2, один раз установите новый ZIP вручную.
-- Ищите девять приложений по названию, пакету или источнику и фильтруйте по категории.
-- Подключитесь по USB и нажмите **Проверить версии**, чтобы сравнить установленные приложения с каталогом.
-- Добавлены значки и индикатор загрузки. После первого ручного импорта из APKMirror Android повторно использует проверенный APK Waze.
-- Исправлены отступы бокового меню и контраст тёмной темы Windows.
+
+- **Магазин** — Ищите девять приложений по названию, имени пакета или источнику. Для DiPlay и DiAuto выберите категорию «Проекция телефона».
+- **Проверить версии** — Подключитесь по USB, чтобы увидеть установленные приложения, доступные в каталоге обновления и версии новее каталожных.
+- **Загрузки** — Добавлены значки приложений и индикаторы загрузки. После первого ручного импорта Waze из APKMirror Android может повторно использовать проверенный APK.
+- **Windows** — Исправлены отступы бокового меню и контраст тёмной темы. Для ручной установки выберите `735-Connect-v2.3.0-beta.2-Windows.zip`.
+
+**Переход с v2.2.5** — Включите предварительные обновления, чтобы получить Beta 2. Второй ZIP для Windows содержит тот же пакет и в последний раз доступен под старым именем. Если пропустите Beta 2, один раз установите следующую версию Windows-приложения вручную.
 
 ## v2.2.5 · Safezone
 
