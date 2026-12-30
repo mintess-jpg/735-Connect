@@ -1,5 +1,28 @@
 # Changelog
 
+### v2.3.0-beta.4 · Preview / Önizləmə / Предварительная версия
+
+#### English
+- **Store details.** Open Details to see the package, source, version, minimum Android API, CPU architectures, available size information and SHA-256 fingerprints.
+- **Filters.** Connect the car over USB and select Compatible to match its API and ABI. Builds with unknown compatibility remain under All. Offline shows locally cached APKs.
+- **Offline installation.** Save a verified APK from Details and reuse it without downloading it again. Select Waze manually the first time. Android may reclaim cached files when storage runs low.
+- **Publisher checks.** Windows, Linux and Android compare the original APK hash and the signing certificate against the catalog and nine bundled publisher profiles. Android also verifies the APK signature with apksig. New publishers need a profile for certificate matching.
+- **Interface.** Store cards have quieter borders, aligned actions and clearer metadata. The 735 logo, palette and pixel vehicles are unchanged.
+
+#### Azərbaycan dili
+- **Tətbiq detalları.** Mağazada Ətraflı bölməsində paket adı, mənbə, versiya, minimum Android API-si, prosessor arxitekturaları, məlum olduqda faylın ölçüsü və SHA-256 izləri göstərilir.
+- **Filtrlər.** Avtomobili USB ilə qoşub Uyğun filtrini seçin. Siyahı avtomobilin API və ABI göstəricilərinə görə süzülür. Uyğunluğu məlum olmayan versiyalar Hamısı bölməsində qalır. Oflayn filtri keşdəki APK-ları göstərir.
+- **Oflayn quraşdırma.** Yoxlanmış APK-nı Ətraflı bölməsindən saxlayıb yenidən endirmədən quraşdıra bilərsiniz. Waze ilk dəfə əl ilə seçilir. Yaddaş azaldıqda Android keşdəki faylları silə bilər.
+- **Nəşriyyatçı yoxlaması.** Windows, Linux və Android-də orijinal APK-nın fayl və imza sertifikatı izləri kataloq və doqquz daxili profillə müqayisə olunur. Android əlavə olaraq imzanı apksig ilə yoxlayır. Yeni nəşriyyatçının sertifikatını müqayisə etmək üçün profil lazımdır.
+- **İnterfeys.** Mağaza kartlarının çərçivələri sadələşdirilib, düymələr hizalanıb, versiya və mənbə məlumatları daha aydın göstərilir. 735 loqosu, rənglər və piksel avtomobillər saxlanılıb.
+
+#### Русский
+- **Сведения о приложении.** В разделе «Подробнее» указаны пакет, источник, версия, минимальный API Android, архитектуры процессора, размер файла, если он известен, и отпечатки SHA-256.
+- **Фильтры.** Подключите автомобиль по USB и выберите «Совместимые» для проверки API и ABI. Версии с неизвестной совместимостью остаются в полном списке. Фильтр «Офлайн» показывает APK в кэше.
+- **Установка без сети.** Сохраните проверенный APK в разделе «Подробнее», чтобы установить его без повторной загрузки. При первом использовании выберите Waze вручную. При нехватке места Android может очистить кэш.
+- **Проверка издателя.** Windows, Linux и Android сверяют хеш исходного APK и отпечаток сертификата с каталогом и девятью встроенными профилями. Android дополнительно проверяет подпись через apksig. Для сверки сертификата нового издателя нужен профиль.
+- **Интерфейс.** Упрощены рамки карточек магазина, выровнены кнопки, улучшена читаемость сведений о версиях и источниках. Логотип 735, палитра и пиксельные автомобили сохранены.
+
 ### v2.3.0-beta.3 · Preview / Önizləmə / Предварительная версия
 
 #### English

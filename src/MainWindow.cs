@@ -1599,7 +1599,7 @@ namespace ChanganApp
             {
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 var icon = MakeVectorPath(iconData, BrushHex("OnAccent"), 14, 14);
-                icon.Margin = new Thickness(0, 0, 7, 0);
+                icon.Margin = new Thickness(0, 0, 8, 0);
                 // Follow the button's Foreground, so a disabled button greys its glyph
                 // together with the label instead of leaving an OnAccent icon on the fill.
                 icon.SetBinding(Shape.FillProperty, new System.Windows.Data.Binding("Foreground")
@@ -1643,7 +1643,7 @@ namespace ChanganApp
             {
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 var icon = MakeVectorPath(iconData, BrushHex("#38BDF8"), 14, 14);
-                icon.Margin = new Thickness(0, 0, 7, 0);
+                icon.Margin = new Thickness(0, 0, 8, 0);
                 var tb = new TextBlock
                 {
                     Text = text,
@@ -2001,7 +2001,7 @@ namespace ChanganApp
             ApplyAppsFilter();
 
             _refreshBtn.Content = MakeButtonContent(IconRefresh, T("RefreshDevices"), BrushHex("#38BDF8"));
-            _connectBtn.Content = MakeButtonContent(IconLink, T("Connect"), BrushHex("OnAccent"));
+            _connectBtn.Content = MakeButtonContent(IconLink, T("Connect"));
             if (string.IsNullOrEmpty(_selectedSerial))
             {
                 _statusText.Text = T("NoDeviceSelected");
@@ -2275,7 +2275,7 @@ namespace ChanganApp
             if (!string.IsNullOrEmpty(iconData))
             {
                 var icon = MakeVectorPath(iconData, BrushHex("OnAccent"), 14, 14);
-                icon.Margin = new Thickness(0, 0, 7, 0);
+                icon.Margin = new Thickness(0, 0, 8, 0);
                 icon.SetBinding(Shape.FillProperty, new System.Windows.Data.Binding("Foreground")
                 {
                     RelativeSource = new System.Windows.Data.RelativeSource(
@@ -2293,7 +2293,7 @@ namespace ChanganApp
             if (!string.IsNullOrEmpty(iconData))
             {
                 var icon = MakeVectorPath(iconData, iconBrush ?? BrushHex("OnAccent"), 14, 14);
-                icon.Margin = new Thickness(0, 0, 7, 0);
+                icon.Margin = new Thickness(0, 0, 8, 0);
                 sp.Children.Add(icon);
             }
             sp.Children.Add(new TextBlock { Text = text, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
