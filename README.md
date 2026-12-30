@@ -1,5 +1,28 @@
 # 735 Connect
 
+## Store · Mağaza · Магазин
+
+- **EN** — Added [DiPlay 0.2.23](https://github.com/shihabal3amri/DiPlay/releases/tag/v0.2.23) (CarPlay preview) and [DiAuto 0.3.13](https://github.com/shihabal3amri/DiAuto/releases/tag/v0.3.13) (Android Auto). Both officially support BYD only. Changan compatibility is unverified.
+- **AZ** — DiPlay 0.2.23 (CarPlay sınaq versiyası) və DiAuto 0.3.13 (Android Auto) əlavə edildi. Yalnız BYD rəsmi dəstəklənir. Changan uyğunluğu təsdiqlənməyib.
+- **RU** — Добавлены DiPlay 0.2.23 (предварительная версия CarPlay) и DiAuto 0.3.13 (Android Auto). Официально поддерживается только BYD. Совместимость с Changan не подтверждена.
+
+### v2.2.5 · Safezone
+
+#### English
+- **Safezone** is off by default. Before installing a signed APK, select a vehicle and set the extra top margin. Start with 32 dp and adjust for your display. This is a starting value, not a factory measurement.
+- Windows, Linux and Android modify a temporary copy of supported XML layouts. The original APK and head unit settings stay unchanged. Android also supports signing and exporting a copy without a vehicle.
+- Custom or dynamically drawn screens may not respond. If no compatible main layout is found, Safezone stops before installation. A different signature can prevent an in-place update.
+
+#### Azərbaycan dili
+- **Safezone** ilkin olaraq sönülüdür. İmzalı APK quraşdırmazdan əvvəl modeli seç və yuxarı boşluğu təyin et. 32 dp sınaq üçün başlanğıc dəyəridir. Ekrana uyğun tənzimlə.
+- Windows, Linux və Android yalnız uyğun XML düzülüşünün müvəqqəti nüsxəsini dəyişir. Orijinal APK və avtomobilin ayarları olduğu kimi qalır. Android-də avtomobil olmadan da nüsxəni imzalayıb saxlamaq mümkündür.
+- Dinamik ekranlarda nəticə fərqlənə bilər. Uyğun əsas ekran tapılmasa, quraşdırma başlamır. Fərqli imza mövcud tətbiqin üzərinə yeniləməyə mane ola bilər.
+
+#### Русский
+- **Safezone** по умолчанию выключена. Перед установкой подписанного APK выберите модель и верхний отступ. Начните с 32 dp и настройте под экран. Это пробное значение.
+- В Windows, Linux и Android меняется только временная копия совместимой XML-разметки. Исходный APK и настройки автомобиля сохраняются. На Android можно подписать и сохранить копию без подключения к машине.
+- Динамические экраны могут не учитывать отступ. Если подходящей разметки нет, установка не начнётся. Другая подпись может помешать обновлению поверх существующего приложения.
+
 ### v2.2.4 · Windows, Linux & Android
 
 - **EN** — The dashboard shows USB setup steps when disconnected. Queue Store apps before connecting, or install with Changan signing once connected. A different signature can prevent updates to an existing app. The ADB password starts hidden. Settings now has horizontal tabs. The terminal opens during operations and collapses with a rounded chevron. Text and rounded controls use smoother rendering.

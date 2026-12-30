@@ -14,6 +14,7 @@ final class SignPage {
  final LinearLayout page;
  final TextView summary,status;
  final Button pick,sign,custom;
+ final ZonePicker zone;
  File source,output;
  PackageInfo info;
  volatile boolean closed;
@@ -27,6 +28,7 @@ final class SignPage {
   summary=m.text(page,Lang.t("Telefondan bir APK seç"),16,Main.TEXT,m.bold);
   summary.setPadding(0,m.dp(18),0,m.dp(10));
   pick=m.button(m.panel(page,true,false),Lang.t("APK seç"),false,()->choose(PICK));
+  zone=new ZonePicker(m,page);
   sign=m.button(m.panel(page,true,false),local("İmzala və saxla","Sign and save","Подписать и сохранить")+" · Changan",true,()->prepare(null,"123456789".toCharArray()));
   custom=m.button(m.panel(page,true,false),Lang.t("Öz PKCS#12 açarım · APK v2"),false,()->choose(KEY));
   status=m.text(page,"",13,Main.MINT,m.regular);
@@ -37,14 +39,14 @@ final class SignPage {
  void ready(String text){
   if(!text.isEmpty()){m.expandTerminal(true);m.log(text);}
   status.setText(text);
-  m.installer.enable(pick,true);
+  m.installer.enable(zone.button,true);m.installer.enable(pick,true);
   m.installer.enable(sign,source!=null);
   m.installer.enable(custom,source!=null);
  }
  void busy(String text){
   m.expandTerminal(true);m.log(text);
   status.setText(text);
-  for(Button b:new Button[]{pick,sign,custom})m.installer.enable(b,false);
+  for(Button b:new Button[]{pick,sign,custom,zone.button})m.installer.enable(b,false);
  }
  void choose(int id){
   try{
@@ -103,13 +105,13 @@ final class SignPage {
  }
  void prepare(Uri key,char[] secret){
   busy(Lang.t("İmzalanır…"));
-  File input=source;PackageInfo pi=info;
+  int inset=zone.dp;File input=source;PackageInfo pi=info;
   m.worker.execute(()->{
    File temp=null;
    try{
     temp=File.createTempFile("sign-output-",".apk",m.getCacheDir());
     try(InputStream in=key==null?m.getAssets().open("cert.jks"):m.getContentResolver().openInputStream(key)){
-     Signer.sign(in,secret,input,temp,pi.applicationInfo.minSdkVersion);
+     Signer.signCopy(in,secret,input,temp,pi.applicationInfo.minSdkVersion,inset);
     }
     PackageInfo check=m.getPackageManager().getPackageArchiveInfo(temp.getPath(),PackageManager.GET_SIGNING_CERTIFICATES);
     if(check==null||check.signingInfo==null||!pi.packageName.equals(check.packageName))throw new IOException();
@@ -119,12 +121,12 @@ final class SignPage {
      output=file;
      try{
       m.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-       .setType("application/vnd.android.package-archive").putExtra(Intent.EXTRA_TITLE,pi.packageName+"-signed.apk"),SAVE);
+       .setType("application/vnd.android.package-archive").putExtra(Intent.EXTRA_TITLE,pi.packageName+(inset>0?"-safezone-"+inset:"")+"-signed.apk"),SAVE);
      }catch(ActivityNotFoundException e){discard();ready(Lang.t("Fayl seçicisi tapılmadı"));}
     });
    }catch(Exception|LinkageError e){
     if(temp!=null)temp.delete();
-    m.runOnUiThread(()->ready(Lang.t("İmzalama alınmadı · açarı, parolu və APK-nı yoxla")));
+    m.runOnUiThread(()->ready("Safezone".equals(e.getMessage())?ZonePicker.error():Lang.t("İmzalama alınmadı · açarı, parolu və APK-nı yoxla")));
    }finally{Arrays.fill(secret,'\0');}
   });
  }

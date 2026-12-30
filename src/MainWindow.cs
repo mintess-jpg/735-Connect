@@ -2016,6 +2016,7 @@ namespace ChanganApp
             _optGrantPerms.Content = T("OptGrantPerms");
             _optReinstall.Content = T("OptReinstall");
             // Foreground-bound variant: the glyph must track the label in both states.
+            if(zoneOff!=null)zoneOff.Content=MarketText("Sönülü","Off","Выкл.");
             _installBtn.Content = MakeButtonContent(IconInstall, T("InstallBtn"));
             _installOutputHeader.Text = T("TerminalHeader");
             _copyInstallLogBtn.Content = T("CopyLogs");
@@ -2798,6 +2799,10 @@ namespace ChanganApp
                 choice = dlg.Choice;
             }
 
+            int inset=(storeFile==null?queueZone:storeZone).Top;
+            if(inset>0&&choice!=InstallChoice.SignWithCertJks&&choice!=InstallChoice.ExecOutSign){
+                SetTerminal(true);AppendInstallLog(T("TagError"),MarketText("Safezone üçün imzalama seç.","Choose signing for Safezone.","Для Safezone выберите подпись."));return;
+            }
             bool stream = choice == InstallChoice.ExecOutSign || choice == InstallChoice.ExecOutDirect;
             if (serial != _selectedSerial || _connecting || _isInstalling) return;
             SetInstalling(true);
@@ -2836,7 +2841,13 @@ namespace ChanganApp
                         string signedPath = Path.Combine(tempDir, Path.GetFileNameWithoutExtension(name) + "_signed.apk");
                         try
                         {
-                            await Task.Run(() => InAppApkSigner.SignWithJks(srcApk, signedPath, _jksPath, JksPassword));
+                            string source=srcApk;
+                            if(inset>0){
+                                source=Path.Combine(tempDir,Guid.NewGuid().ToString("N")+".apk");
+                                await Task.Run(()=>ApkLabel.Safezone.Create(srcApk,source,inset));
+                                AppendInstallLog(T("TagInfo"),"Safezone  ·  +"+inset+" dp");
+                            }
+                            await Task.Run(() => InAppApkSigner.SignWithJks(source, signedPath, _jksPath, JksPassword));
                             apkToPush = signedPath;
                             AppendInstallLog(T("TagSign"), string.Format(T("SignedSuccess"), name));
                         }

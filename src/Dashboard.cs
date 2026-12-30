@@ -234,8 +234,30 @@ namespace ChanganApp
                 default:return name.Substring(0,1);
             }
         }
+        readonly ApkLabel.ZoneSelection queueZone=new ApkLabel.ZoneSelection(), storeZone=new ApkLabel.ZoneSelection();
+        ComboBoxItem zoneOff;
+        FrameworkElement ZoneOptions(ApkLabel.ZoneSelection zone){
+            var panel=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,0,12,0)};
+            panel.Children.Add(DashLabel("Safezone",13));
+            var model=new ComboBox{Width=155,MinHeight=36,Margin=new Thickness(10,0,8,0)};
+            var off=new ComboBoxItem{Content=MarketText("Sönülü","Off","Выкл.")};model.Items.Add(off);
+            foreach(var name in Models)model.Items.Add(name);
+            if(zone==queueZone)zoneOff=off;
+            var inset=new ComboBox{Width=100,MinHeight=36};
+            foreach(int v in ApkLabel.ZoneSelection.Steps)inset.Items.Add("+"+v+" dp");
+            model.SelectionChanged+=(o,e)=>{
+                zone.Model=Math.Max(0,model.SelectedIndex);
+                inset.Visibility=zone.Model==0?Visibility.Collapsed:Visibility.Visible;
+                inset.SelectedIndex=Array.IndexOf(ApkLabel.ZoneSelection.Steps,zone.Top);
+            };
+            inset.SelectionChanged+=(o,e)=>{if(inset.SelectedIndex>=0)zone.Top=ApkLabel.ZoneSelection.Steps[inset.SelectedIndex];};
+            model.SelectedIndex=zone.Model;
+            panel.Children.Add(model);panel.Children.Add(inset);
+            return panel;
+        }
         ScrollViewer BuildMarket(){
             var list=new StackPanel();
+            var zone=ZoneOptions(storeZone);zone.Margin=new Thickness(0,0,0,14);list.Children.Add(zone);
             int i=0;
             foreach(var entry in StoreEntry.Read(_settings.Language)){
                 if(i==0||i==2){
@@ -442,6 +464,7 @@ namespace ChanganApp
             _browseApkBtn=MakeSecondaryButton("",12,5);
             _browseApkBtn.Click+=(s,e)=>BrowseInstallApks();
             DockPanel.SetDock(_browseApkBtn,Dock.Right); head.Children.Add(_browseApkBtn);
+            var zone=ZoneOptions(queueZone);DockPanel.SetDock(zone,Dock.Right);head.Children.Add(zone);
             _queueHeader=Caption("Queue"); head.Children.Add(_queueHeader);
             _browseApkBtn.Style=DarkTheme.CreateButtonStyle(true,Theme.Layout.ControlRadius);_browseApkBtn.MinHeight=40;
             _queueHeader.VerticalAlignment=VerticalAlignment.Center;

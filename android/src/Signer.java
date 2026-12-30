@@ -7,6 +7,13 @@ import java.security.cert.X509Certificate;
 import java.util.*;
 
 final class Signer {
+ static void signCopy(InputStream input,char[] password,File source,File dest,int minApi,int dp)throws Exception{
+  File adjusted=null;
+  try{
+   if(dp>0)adjusted=Safezone.create(source,dest.getParentFile(),dp);
+   sign(input,password,adjusted==null?source:adjusted,dest,minApi);
+  }finally{if(adjusted!=null)adjusted.delete();Arrays.fill(password,'\0');}
+ }
  static void sign(InputStream input,char[] password,File source,File dest,int minApi)throws Exception{
   try{
    KeyStore ks=KeyStore.getInstance("PKCS12");ks.load(input,password);
