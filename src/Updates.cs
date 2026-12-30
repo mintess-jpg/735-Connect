@@ -17,7 +17,7 @@ namespace ChanganApp
     {
         internal const string Current="v2.3.0-beta.2";
         const string Repo="mintess-jpg/735-Connect";
-        const string Modulus="mRow3/jpRGADmQtdBXB/SfqYhiytfUo70saXIlv7ub4ROYZK5G9nFu5RSfmhRoqLXMbvzuWIjToAD4LuQ+Id/+yFkKs5UsT3dD74QYefcTKEDJTklOivPUuMwDYbgcd387jEDvlMvH8VGNzhlJlHT7TFI9OrLwap2casbp2EvPVeW7R4sLZKGXPKGbxuP4ieq2PLoAL6UF6uvyJCpfR1VhYEs8BRIDJ7r5fG/BCf2LuK0gaKFBBq/5kvJTkDvkhSqqmjkS8UxA74WFu9kft5olMqsq8eZ/3IQQJgQoNG1hImCI6TqfUWvDMPUWATK6Bb5IM/qcez83llr4NVUP04VNjIouwK9n1o63s2u+tRvj9AhE6F4TIzoWfjUDRZ5vhzIaytyY3Tt2hklQ5p5a5H4xRoWbJPNVUJCSy8C4AXr+moMwQsNZCS0U8rMupRhjWfUEV8XS4jDinoksBQ32kTU/0h8kIikSmZMbsVwGPWq1LWt1wHtPaQxQFZpvi0JRkp";
+        const string Modulus="y0uipGntt6eUKbddwgM9dz1k1zfWEwEnWyv21TQGvFI2TIiV//PTuoA5Pus2Hd9ba7NSR5vfeMHbIP+SeO4euHInS3uSM3+5+GbBXvxJkGPErnf1Dcb9o4Yu3o/vWpB2UIKDedpVX2Zvfl0IRbIGpCl/YBZcnKSkMZ6TO1Rcp33OS90PEPM4+8FY6YC6yeDNhXWdjdoD/bNjwdcQgkEuSLQ3saQlpWLVqcL4M4TRT3HcxhQq8HqWCEwPFbxomwrk4a2x8/MFwoII5kYIlWYvlKBLISZRv3CR5sHTVShlL8F8SCg6Y5UZEQXgzOaOVnVPR4bOk6rfF+d3+V47XxTlPf6adTK9437xVs1Q8p5X31EWoLhANuaMgD7aMPr98hkhMIVgvR9lJ+WRZ8ElBSvEZh941CSAEo3TxnsU60iJVmpZ6s9TcZUtVUrTmqgXYiAqZtjuaBGPM80NCNq56tZ7c2FCzWoTTVlWA9m1sgW+/sYduSBenVZ9EuL4KG4i5Or9";
         [DataContract] internal class Release {
             [DataMember] public string tag_name {get;set;}
             [DataMember] public string body {get;set;}
