@@ -9,12 +9,26 @@ try{
  $public=[Convert]::ToBase64String($r.ExportParameters($false).Modulus)
  if($Initialize){return $public}
  if(!(Get-Content "$PSScriptRoot\..\src\Updates.cs" -Raw).Contains($public)){throw 'Unexpected release key'}
- $zip=@(Get-ChildItem -LiteralPath $Folder -Filter 'Changan-App-Installer-v*.zip')
- if($zip.Count -ne 1){throw 'Expected one versioned ZIP'}
- $tag=$zip[0].BaseName.Substring('Changan-App-Installer-'.Length)
+ $zip=@(Get-ChildItem -LiteralPath $Folder -File -Filter '735-Connect-v*-Windows.zip')
+ if($zip.Count -ne 1 -or $zip[0].Name -cnotmatch '^735-Connect-(v\d+\.\d+\.\d+(?:-beta\.\d+)?)-Windows\.zip$'){throw 'Expected one 735 Connect Windows ZIP'}
+ $tag=$Matches[1]
+ $legacy="Changan-App-Installer-$tag.zip"
+ $transition=$tag -ceq 'v2.3.0-beta.2'
+ $names=@($zip[0].Name,'Changan735-linux-x64.tar.gz',('changan735_'+$tag.Substring(1).Replace('-beta.','-')+'_amd64.deb'))
+ $packages=@(Get-ChildItem -LiteralPath $Folder -File | Where-Object Extension -in '.zip','.gz','.deb')
+ foreach($file in $packages){
+  if($names -cnotcontains $file.Name -and !($transition -and $file.Name -ceq $legacy)){throw "Unexpected package $($file.Name)"}
+ }
+ foreach($name in $names){if($packages.Name -cnotcontains $name){throw "Missing $name"}}
+ # Only the 2.2.5 Windows client requires the old download name for this transition.
+ if($transition){
+  $aliasPath=Join-Path $Folder $legacy
+  if(!(Test-Path -LiteralPath $aliasPath)){[IO.File]::Copy($zip[0].FullName,$aliasPath)}
+  if((Get-FileHash -LiteralPath $aliasPath).Hash -ne (Get-FileHash -LiteralPath $zip[0].FullName).Hash){throw 'Windows compatibility ZIP differs from the original'}
+  $names+=$legacy
+ }
  $lines=@($tag)
- $files=@(Get-ChildItem -LiteralPath $Folder -File | Where-Object Extension -in '.zip','.gz','.deb')
- if($files.Count -ne 3){throw 'Expected three packages'}
+ $files=foreach($name in $names){Get-Item -LiteralPath (Join-Path $Folder $name)}
  foreach($f in $files){$lines+=(Get-FileHash $f.FullName).Hash.ToLowerInvariant()+' '+$f.Length+' '+$f.Name}
  $data=[Text.Encoding]::ASCII.GetBytes(($lines -join [char]10))
  [IO.File]::WriteAllBytes((Join-Path $Folder 'updates.txt'),$data)

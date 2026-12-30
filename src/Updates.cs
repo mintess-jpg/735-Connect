@@ -58,7 +58,7 @@ namespace ChanganApp
                 &&(preview||(!r.prerelease&&!r.tag_name.Contains("-")))).OrderByDescending(r=>Rank(r.tag_name)).FirstOrDefault();
         }
         internal static string Package(string tag,bool windows,bool deb){
-            if(windows)return "Changan-App-Installer-"+tag+".zip";
+            if(windows)return "735-Connect-"+tag+"-Windows.zip";
             if(!deb)return "Changan735-linux-x64.tar.gz";
             if(tag.Contains("-rc."))throw new NotSupportedException();
             return "changan735_"+tag.Substring(1).Replace("-beta.","-")+"_amd64.deb";
