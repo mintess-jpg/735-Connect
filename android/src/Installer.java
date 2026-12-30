@@ -152,7 +152,8 @@ final class Installer {
    }).setNegativeButton(T("Bağla"),null).show();
  }
  void read(Intent intent){read(intent,null,false);}
- void read(Intent intent,String[] row,boolean direct){
+ void read(Intent intent,String[] row,boolean direct){read(intent,row,direct,false);}
+ void read(Intent intent,String[] row,boolean direct,boolean saveOnly){
   Bridge selected=m.bridge;
   ArrayList<Uri> uris=new ArrayList<>();
   ClipData clip=intent.getClipData();
@@ -160,7 +161,7 @@ final class Installer {
   else if(clip!=null){for(int i=0;i<clip.getItemCount()&&i<21;i++)uris.add(clip.getItemAt(i).getUri());}
   else if(intent.getData()!=null)uris.add(intent.getData());
   if(uris.isEmpty()||working||!m.scan.isEnabled())return;
-  if(!direct&&queue.size()+uris.size()>20){note(T("Limit · 20 APK"));return;}
+  if(!saveOnly&&!direct&&queue.size()+uris.size()>20){note(T("Limit · 20 APK"));return;}
   int token=begin(T("APK oxunur…"));
   m.worker.execute(()->{
    ArrayList<Item> added=new ArrayList<>();
@@ -169,10 +170,12 @@ final class Installer {
     Item item=new Item();
     try{
      item.file=File.createTempFile("pick735-",".apk",m.getCacheDir());
-     File cache=row!=null&&row[3].startsWith("https://www.apkmirror.com/")?Store.cached(m,row):null;
-     long[] length={cache!=null&&uri==null?cache.length():-1};
+     File cache=row==null?null:Store.cached(m,row);
+     boolean fromCache=cache!=null&&uri==null&&cache.isFile();
+     if(row!=null&&uri==null&&!fromCache&&row[3].startsWith("https://www.apkmirror.com/"))throw new IOException();
+     long[] length={fromCache?cache.length():-1};
      int last=-1;
-     try(InputStream in=row!=null&&uri==null?(cache==null?Store.download(row[3],length):new FileInputStream(cache)):m.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(item.file)){
+     try(InputStream in=row!=null&&uri==null?(!fromCache?Store.download(row[3],length):new FileInputStream(cache)):m.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(item.file)){
       byte[] buf=new byte[65536];long total=0;int n;
       while((n=in.read(buf))!=-1){
        if(token!=m.generation||(total+=n)>(row==null?1073741824L:167772160L)||item.file.getUsableSpace()<16777216L)throw new IOException();
@@ -187,10 +190,8 @@ final class Installer {
       }
      }
      if(row!=null){item.hash=row[4];try{Store.check(item.file,item.hash);}catch(IOException e){if(cache!=null&&uri==null)cache.delete();throw e;}
-      if(cache!=null&&uri!=null){
-       try{java.nio.file.Files.copy(item.file.toPath(),cache.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);}
-       catch(IOException ignored){cache.delete();}
-      }
+      Catalog.requireListed(item.hash);
+      Store.verifyPublisher(item.file,row);
       item.direct=direct;}
      try(ZipFile zip=new ZipFile(item.file)){
       if(zip.getEntry("AndroidManifest.xml")==null)throw new IOException();
@@ -214,12 +215,18 @@ final class Installer {
      }catch(Exception ignored){item.manifestKnown=false;}
      item.description=label.substring(0,Math.min(60,label.length()))+"  ·  "+pi.versionName+"\n"+pi.packageName+
       String.format(Locale.ROOT,"\n%.1f MiB   /   min API %d",item.file.length()/1048576.0,ai.minSdkVersion);
+     if(cache!=null&&!fromCache&&!item.split)try{Store.save(item.file,cache);}catch(IOException ignored){}
      added.add(item);
     }catch(Exception e){if(item.file!=null)item.file.delete();}
    }
    m.runOnUiThread(()->{
     if(token!=m.generation){for(Item item:added)item.file.delete();return;}
-    if(row!=null&&added.isEmpty()){finish(row[0]+" · "+Store.local("Endirmə və ya APK yoxlaması uğursuz oldu","Download or APK verification failed","Ошибка загрузки или проверки APK"));return;}
+    if(row!=null&&added.isEmpty()){if(saveOnly)Toast.makeText(m,Store.local("APK saxlanılmadı","APK not saved","APK не сохранён"),Toast.LENGTH_SHORT).show();finish(row[0]+" · "+Store.local("Endirmə və ya APK yoxlaması uğursuz oldu","Download or APK verification failed","Ошибка загрузки или проверки APK"));return;}
+    if(saveOnly){
+     for(Item copy:added)copy.file.delete();
+     String result=Store.cached(m,row).isFile()?Store.local("Oflayn saxlanıldı","Saved offline","Сохранено офлайн"):Store.local("Keşə yazılmadı","Could not save offline","Не удалось сохранить");
+     finish(result);Toast.makeText(m,result,Toast.LENGTH_SHORT).show();return;
+    }
     if(direct&&(selected==null||selected!=m.bridge)){added.get(0).file.delete();finish("USB ×");return;}
     if(!direct)queue.addAll(added);
     finish(T("APK hazırdır")+" · "+added.size()+"/"+uris.size());

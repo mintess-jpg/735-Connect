@@ -46,11 +46,11 @@ public class Main extends Activity {
  TextView status,model,details,terminal; EditText pass,command; ImageView art;
  ScrollView logs; Button connect,send,scan; Typeface bold,mono,regular;
  int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
- GradientDrawable box(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(c==CARD?17:10));d.setStroke(dp(1),c==MINT?MINT:EDGE);return d;}
+ GradientDrawable box(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(c==CARD?16:10));d.setStroke(dp(1),c==MINT?MINT:EDGE);return d;}
  LinearLayout panel(LinearLayout parent,boolean row,boolean card){
   LinearLayout p=new LinearLayout(this);p.setOrientation(row?0:1);p.setGravity(Gravity.CENTER_VERTICAL);
-  if(card){p.setPadding(dp(17),dp(16),dp(17),dp(16));p.setBackground(box(CARD));}
-  if(parent!=null)add(parent,p,-2,card?12:6);return p;
+  if(card){p.setPadding(dp(16),dp(16),dp(16),dp(16));p.setBackground(box(CARD));}
+  if(parent!=null)add(parent,p,-2,card?12:8);return p;
  }
  void add(LinearLayout p,View v,int h,int margin){
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,h<0?h:dp(h));lp.topMargin=dp(margin);p.addView(v,lp);
@@ -95,7 +95,7 @@ public class Main extends Activity {
  }
  Button button(LinearLayout p,String s,boolean primary,Runnable r){
   Button v=new Button(this);smooth(v);v.setAllCaps(false);v.setTypeface(bold);v.setTextSize(14);v.setText(s);
-  v.setTextColor(primary?BG:TEXT);v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x25ffffff),box(primary?MINT:0xff24272b),null));v.setOnClickListener(x->r.run());v.setMinHeight(dp(48));v.setPadding(dp(5),dp(7),dp(5),dp(7));slot(p,v,0,46);v.getLayoutParams().height=-2;return v;
+  v.setTextColor(primary?BG:TEXT);v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x25ffffff),box(primary?MINT:0xff24272b),null));v.setOnClickListener(x->r.run());v.setMinHeight(dp(48));v.setPadding(dp(8),dp(8),dp(8),dp(8));slot(p,v,0,46);v.getLayoutParams().height=-2;return v;
  }
  EditText input(String hint,boolean secret){
   EditText e=new EditText(this);smooth(e);e.setSingleLine();e.setTextSize(14);e.setHint(hint);e.setHintTextColor(MUTED);e.setTextColor(TEXT);
@@ -127,23 +127,8 @@ public class Main extends Activity {
  }
  String[] codes="A05 UNIV CS55 A06 A07 Q05 Q06 Q07 E07 UNIT UNIK UNIZ CS35 CS75 CS95 ALSVIN EADO LAMORE LUMIN HUNTER CS85 X5 X7 CS15 G318 S09 S07 S05 CS75PRO EADOMAX L07 SL03 CS35MAX F70 UNIS".split(" ");
  GradientDrawable vehiclePanel(){
-  GradientDrawable bg=new GradientDrawable(){
-   final Paint dots=new Paint(Paint.ANTI_ALIAS_FLAG);
-   @Override protected void onBoundsChange(Rect bounds){
-    super.onBoundsChange(bounds);
-    setGradientRadius(Math.max(1,bounds.width()*.75f));
-   }
-   @Override public void draw(Canvas canvas){
-    super.draw(canvas);
-    dots.setColor(MINT);dots.setAlpha(40);
-    Rect b=getBounds();
-    for(int x=b.right-dp(15);x>b.width()*.38;x-=dp(15))
-     for(int y=dp(16);y<b.height()-dp(15);y+=dp(15))canvas.drawCircle(x,y,dp(1),dots);
-   }
-  };
-  bg.setGradientType(GradientDrawable.RADIAL_GRADIENT);bg.setGradientCenter(.8f,.54f);
-  bg.setColors(new int[]{Color.rgb((Color.red(MINT)+5*26)/6,(Color.green(MINT)+5*28)/6,(Color.blue(MINT)+5*31)/6),CARD});
-  bg.setCornerRadius(dp(17));bg.setStroke(dp(1),EDGE);return bg;
+  GradientDrawable bg=new GradientDrawable();bg.setColor(CARD);
+  bg.setCornerRadius(dp(16));bg.setStroke(dp(1),EDGE);return bg;
  }
  Bitmap pixelArt(Bitmap raw){
   int w=raw.getWidth(),h=raw.getHeight(),step=Math.max(1,(w+108)/216);
@@ -187,6 +172,7 @@ public class Main extends Activity {
    l==0?"Ayarlar":l==1?"Settings":"Настройки",SignPage.local("APK imzala","Sign APK","Подписать APK"),Lang.t("Mağaza")};
  }
  TextView usbChip;
+ String carAbis="";boolean filterFit,filterOffline;
  String marketSnapshot;long nextStore;TextView storeInfo;
  LinearLayout market;Button syncStore;EditText marketSearch;int[] marketKind;
  final int[] routes={0,1,6,2};
@@ -199,7 +185,7 @@ public class Main extends Activity {
   for(int i=0;i<routes.length;i++){
    final int target=routes[i];
    TextView item=shortcuts[i]=text(null,names[i],13,MUTED,bold);
-   item.setGravity(Gravity.CENTER);item.setMinHeight(dp(58));item.setPadding(0,dp(6),0,dp(6));
+   item.setGravity(Gravity.CENTER);item.setMinHeight(dp(56));item.setPadding(0,dp(6),0,dp(6));
    item.setContentDescription(titles()[target]);item.setOnClickListener(v->open(target));
    item.setFocusable(true);bar.addView(item,new LinearLayout.LayoutParams(0,-2,1));
   }
@@ -242,8 +228,8 @@ public class Main extends Activity {
   if(changed||index==3)expandTerminal(index==3);
   page.scrollTo(0,0);
   if(changed&&android.animation.ValueAnimator.areAnimatorsEnabled()){
-   page.animate().cancel();page.setAlpha(.72f);page.setTranslationY(dp(8));
-   page.animate().alpha(1f).translationY(0).setDuration(200)
+   page.animate().cancel();page.setAlpha(.72f);page.setTranslationY(dp(4));
+   page.animate().alpha(1f).translationY(0).setDuration(160)
     .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
   }
  }
@@ -264,7 +250,7 @@ public class Main extends Activity {
   if(!focusUsb){
   ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.mark);
   mark.setScaleType(ImageView.ScaleType.FIT_START);add(list,mark,32,0);
-  text(list,"Connect   /   v2.3.0 β3",14,TEXT,bold);
+  text(list,"Connect   /   v2.3.0 β4",14,TEXT,bold);
   TextView workspace=text(list,Lang.lang==0?"İŞ SAHƏSİ":Lang.lang==1?"WORKSPACE":"РАБОЧАЯ ОБЛАСТЬ",11,MUTED,mono);
   workspace.setPadding(dp(12),dp(26),0,dp(8));
   String[] items=titles();
@@ -322,9 +308,9 @@ public class Main extends Activity {
   page=new ScrollView(this);page.setBackgroundColor(BG);page.setFillViewport(true);
   LinearLayout shell=panel(null,false,false);shell.setBackgroundColor(BG);shell.setGravity(Gravity.TOP);shell.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
   LinearLayout root=panel(null,false,false);root.setGravity(Gravity.TOP);root.setPadding(dp(16),dp(8),dp(16),dp(20));page.addView(root);
-  LinearLayout header=panel(shell,true,false);header.setBackgroundColor(CHROME);header.setPadding(dp(12),dp(6),dp(14),dp(10));
+  LinearLayout header=panel(shell,true,false);header.setBackgroundColor(CHROME);header.setPadding(dp(12),dp(8),dp(16),dp(8));
   menu=button(header,"☰",false,this::drawer);menu.setContentDescription(Lang.t("Alətlər və ayarlar"));
-  menu.setLayoutParams(new LinearLayout.LayoutParams(dp(46),dp(46)));menu.setTextSize(21);
+  menu.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));menu.setTextSize(21);
   shell.addView(page,new LinearLayout.LayoutParams(-1,0,1));ImageView logo=new ImageView(this);
   logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
   logo.setImageResource(R.drawable.mark);logo.setContentDescription("735");slot(header,logo,64,40);
@@ -411,7 +397,7 @@ public class Main extends Activity {
    }
    LinearLayout row=panel(i<5?tools:tabPages[i==6?0:i<9?1:2],true,false);
    Button b=button(row,labels[i]+"    ›",false,()->this.controls.action(index));
-   b.setTypeface(regular);b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(16),dp(13),dp(14),dp(13));options.add(b);
+   b.setTypeface(regular);b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(16),dp(12),dp(16),dp(12));options.add(b);
   }
   signing=new SignPage(this,root);
   destination(work,titles()[5],7,()->open(5));
@@ -430,7 +416,7 @@ public class Main extends Activity {
   }
  }
  void reset(){
-  installer.reset();
+  carAbis="";installer.reset();
   generation++;Bridge old=bridge;bridge=null;if(old!=null)old.close();
   details.setText("Android  /  USB OTG");sketch("");
  }
@@ -469,7 +455,7 @@ public class Main extends Activity {
   if(probe && (bridge==null||!scan.isEnabled()))return;
   int token=++generation;UsbDevice device=selected;UsbInterface face=adb;Bridge existing=bridge;
   String password=pass.getText().toString(),cmd=command.getText().toString().trim().replaceFirst("(?i)^adb\\s+shell(?:\\s+|$)","");
-  String query=probe?"echo __735_OK__":first?"echo; echo __735__; getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.version.sdk; getprop ro.product.device":cmd.isEmpty()?"getprop ro.product.model":cmd;
+  String query=probe?"echo __735_OK__":first?"echo; echo __735__; getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.version.sdk; getprop ro.product.device; getprop ro.product.cpu.abilist":cmd.isEmpty()?"getprop ro.product.model":cmd;
   state(first?Lang.t("ADB  /  Qoşulur…"):Lang.t("ADB  /  Cavab gözlənilir"),true);log(first?Lang.t("USB · icazə var"):Lang.t("Shell · sorğu göndərilir"));
   worker.execute(()->{
    Bridge link=existing;
@@ -490,6 +476,7 @@ public class Main extends Activity {
     post(token,()->{
      if(first){
       String[] lines=(result.substring(result.indexOf("__735__")+7).replaceFirst("^\\n","")+"\n\n\n\n").split("\n",-1);
+      carAbis=lines.length>4?lines[4].trim():"";
       try{installer.api=Integer.parseInt(lines[2].trim());}catch(NumberFormatException ignored){}
       model.setText(lines[0].isEmpty()?"Changan":lines[0]);details.setText("Android "+lines[1]+"   /   API "+lines[2]);sketch(lines[0]+" "+lines[3]);
       log("Shell · "+model.getText()+" · "+details.getText());

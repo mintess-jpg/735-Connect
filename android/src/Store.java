@@ -12,9 +12,54 @@ import javax.net.ssl.HttpsURLConnection;
 final class Store {
  static String local(String az,String en,String ru){return Lang.lang==0?az:Lang.lang==2?ru:en;}
  static File cached(Main m,String[] row){return new File(m.getCacheDir(),row[4]+".apk");}
+ private static final java.util.Map<String,String[]> profiles=new java.util.HashMap<>();
+ static synchronized void loadProfiles(Main m)throws IOException{
+  if(!profiles.isEmpty())return;
+  java.util.Map<String,String[]> all=new java.util.HashMap<>();
+  try(BufferedReader reader=new BufferedReader(new InputStreamReader(m.getAssets().open("profiles.tsv"),"UTF-8"))){
+   String line;
+   while((line=reader.readLine())!=null){
+    String[] p=line.split("\t");all.put(p[1],p);
+   }
+  }
+  profiles.putAll(all);
+ }
+ static boolean fits(String[] p,String hash,int api,String abis){
+  if(p==null||!p[0].equalsIgnoreCase(hash)||api<Integer.parseInt(p[2]))return false;
+  if(p[3].isEmpty())return true;
+  for(String a:abis.split(","))if(java.util.Arrays.asList(p[3].split(",")).contains(a.trim()))return true;
+  return false;
+ }
+ static String detail(Main m,String[] row){
+  String[] p=profiles.get(row[2]);
+  boolean known=p!=null&&p[0].equalsIgnoreCase(row[4]);
+  String specs=known?"API ≥ "+p[2]+"   ·   "+(p[3].isEmpty()?local("Bütün ABI-lər","All ABIs","Все ABI"):p[3].replace(",",", "))+
+   (p[5].equals("0")?"":String.format(java.util.Locale.ROOT,"   ·   %.1f MiB",Long.parseLong(p[5])/1048576.0)):"";
+  String state=!known||m.installer.api==0||!p[3].isEmpty()&&m.carAbis.isEmpty()?local("Uyğunluq naməlumdur","Compatibility unknown","Совместимость неизвестна"):
+    fits(p,row[4],m.installer.api,m.carAbis)?local("API və ABI uyğundur","API and ABI match","API и ABI подходят"):local("API və ya ABI uyğun deyil","API or ABI mismatch","API или ABI не подходят");
+  return row[2]+"   ·   "+row[1]+" ("+row[8]+")\n"+state+"\n"+specs+"\n\n"+row[3]+"\n\n"+
+   local("Nəşriyyatçı sertifikatı","Publisher certificate","Сертификат издателя")+" · SHA-256\n"+(p==null?"—":p[4])+"\nAPK · SHA-256\n"+row[4];
+ }
+ static void verifyPublisher(File file,String[] row)throws Exception{
+  com.android.apksig.ApkVerifier.Result result=new com.android.apksig.ApkVerifier.Builder(file).build().verify();
+  if(!result.isVerified()||result.getSignerCertificates().size()!=1)throw new IOException("APK signature");
+  String[] p=profiles.get(row[2]);
+  if(p==null)return;
+  byte[] cert=MessageDigest.getInstance("SHA-256").digest(result.getSignerCertificates().get(0).getEncoded());
+  for(int i=0;i<cert.length;i++)if((cert[i]&255)!=Integer.parseInt(p[4].substring(i*2,i*2+2),16))throw new IOException("APK certificate");
+ }
+ static void save(File apk,File target)throws IOException{
+  if(target.getParentFile().getUsableSpace()<apk.length()+33554432L)return;
+  File part=File.createTempFile("store735-",".part",target.getParentFile());
+  try{
+   java.nio.file.Files.copy(apk.toPath(),part.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+   java.nio.file.Files.move(part.toPath(),target.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+  }finally{part.delete();}
+ }
  static void show(Main m){m.open(6);}
 
  static void mount(Main m){
+  try{loadProfiles(m);}catch(IOException e){m.log(e.toString());return;}
   if(m.market.getChildCount()==0)render(m,"",0,null);
   if(android.os.SystemClock.elapsedRealtime()>=m.nextStore&&m.syncStore.isEnabled())m.syncStore.performClick();
  }
@@ -29,8 +74,8 @@ final class Store {
   TextView info=m.storeInfo=m.text(null,"",13,m.MUTED,m.regular);
   info.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
   m.slot(top,info,90,48);info.setGravity(android.view.Gravity.CENTER);
-  String offline=local("Lokal","Local","Локально");
-  if(online!=null)info.setText(online?"✓":offline);
+  String localLabel=local("Lokal","Local","Локально");
+  if(online!=null)info.setText(online?"✓":localLabel);
   EditText search=m.input(local("Tətbiq və ya paket axtar","Search apps or packages","Поиск по приложению или пакету"),false);
   search.setTypeface(m.regular);m.add(list,search,48,12);
   String[] categories={local("Hamısı","All apps","Все приложения"),"735",local("Klaviatura","Keyboard","Клавиатура"),local("Naviqasiya","Navigation","Навигация"),local("Media","Media","Медиа"),local("Xidmətlər","Services","Сервисы"),local("Telefon bağlantısı","Phone projection","Проекция телефона")};
@@ -51,7 +96,7 @@ final class Store {
     m.runOnUiThread(()->{
      if(m.isDestroyed())return;
      if(m.marketSnapshot==Catalog.current){
-      m.syncStore.setEnabled(true);m.storeInfo.setText(ok?"✓":offline);
+      m.syncStore.setEnabled(true);m.storeInfo.setText(ok?"✓":localLabel);
      }else{
       render(m,m.marketSearch.getText().toString(),m.marketKind[0],ok);
      }
@@ -66,8 +111,19 @@ final class Store {
   LinearLayout tools=m.panel(list,true,false);
   Button category=m.button(tools,categories[selected]+"  ▾",false,()->{});
   Button check=m.button(tools,local("Versiyaları yoxla","Check versions","Проверить версии"),false,()->{});
+  LinearLayout rowFilters=m.panel(list,true,false);
+  CheckBox compatible=new CheckBox(m),offline=new CheckBox(m);
+  compatible.setText(local("Uyğun","Compatible","Совместимые"));
+  offline.setText(local("Oflayn","Offline","Офлайн"));
+  for(CheckBox box:new CheckBox[]{compatible,offline}){
+   box.setTextColor(m.TEXT);box.setTypeface(m.regular);box.setTextSize(14);
+   box.setButtonTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{m.MINT,m.MUTED}));
+   m.slot(rowFilters,box,0,48);box.setMinHeight(m.dp(48));box.getLayoutParams().height=-2;
+  }
+  compatible.setChecked(m.filterFit);offline.setChecked(m.filterOffline);
   ZonePicker zone=m.installer.zone;
   zone.storeButton=m.button(m.panel(list,true,false),zone.label(),false,zone::choose);zone.refresh();
+  m.text(list,local("Birbaşa quraşdırma · Changan v2","Direct install · Changan v2","Установка · Changan v2"),13,m.MUTED,m.regular);
   TextView status=m.text(list,"",14,m.MUTED,m.regular);
   status.setVisibility(8);
   check.setOnClickListener(v->{
@@ -101,31 +157,44 @@ final class Store {
     if(!url.getProtocol().equals("https")||url.getPort()!=-1||url.getUserInfo()!=null)throw new IOException();
     boolean manual=host.equals("www.apkmirror.com");
     if(!manual&&!host.equals("github.com")&&!host.equals("f-droid.org"))throw new IOException();
-    if(index==0||featured!=row[9].equals("1"))headings.add(m.text(list,row[9].equals("1")?"735   /   "+local("Bizim tətbiqlər","Our apps","Наши приложения"):local("Digər tətbiqlər","More apps","Другие приложения"),14,m.MINT,m.mono));
+    if(index==0||featured!=row[9].equals("1"))headings.add(m.text(list,row[9].equals("1")?"735 · "+local("Bizim tətbiqlər","Our apps","Наши приложения"):local("Digər tətbiqlər","More apps","Другие приложения"),15,m.TEXT,m.bold));
     LinearLayout card=m.panel(list,false,true);
     LinearLayout heading=m.panel(card,true,false);
-    int tint=(m.MINT&0xffffff)|0x25000000;
     ImageView icon=new ImageView(m);
     try(InputStream in=row.length==11?new ByteArrayInputStream(java.util.Base64.getDecoder().decode(row[10])):m.getAssets().open("icons/"+row[2]+".png")){icon.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));}
     m.slot(heading,icon,40,40);heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
-    TextView title=m.text(null,row[0],19,m.TEXT,m.bold);m.slot(heading,title,0,40);
+    TextView title=m.text(null,row[0],18,m.TEXT,m.bold);m.slot(heading,title,0,40);
     title.getLayoutParams().height=-2;
-    index++;featured=row[9].equals("1");if(featured){android.graphics.drawable.GradientDrawable border=m.box(m.CARD);border.setStroke(m.dp(1),m.MINT);card.setBackground(border);}
-    TextView badge=m.text(card,(manual?"APKMirror":host.equals("github.com")?"GitHub":"F-Droid")+"  ·  "+row[1],13,m.MINT,m.regular);
-    badge.getLayoutParams().width=-2;badge.setPadding(m.dp(9),m.dp(4),m.dp(9),m.dp(4));badge.setBackground(m.box(tint));
+    index++;featured=row[9].equals("1");
+    TextView badge=m.text(card,(manual?"APKMirror":host.equals("github.com")?"GitHub":"F-Droid")+"  ·  "+row[1],13,m.MUTED,m.regular);
+    String origin=badge.getText().toString();
     String summary=local(row[5],row[6],row[7]);
     TextView desc=m.text(card,summary,14,m.TEXT,null);
-    m.text(card,local("Birbaşa quraşdırma · Changan v2","Direct install · Changan v2","Установка · Changan v2"),13,m.MUTED,m.regular);
     cards.add(card);
     String keywords=(row[0]+" "+row[2]+" "+host).toLowerCase(java.util.Locale.ROOT);
     filters.add(()->{
-     boolean visible=(kind[0]==0||kind[0]==Integer.parseInt(row[9]))&&keywords.contains(search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT));
+     boolean saved=cached(m,row).isFile();
+     badge.setText(origin+(saved?"  ·  "+offline.getText():""));
+     boolean visible=(!m.filterOffline||saved)&&(!m.filterFit||fits(profiles.get(row[2]),row[4],m.installer.api,m.carAbis))&&(kind[0]==0||kind[0]==Integer.parseInt(row[9]))&&keywords.contains(search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT));
      card.setVisibility(visible?0:8);
      Long code=versions.get(row[2]);long target=Long.parseLong(row[8]);
      String state=code==null?"":code<target?local("Yeniləmə var","Update available","Есть обновление"):code>target?local("Daha yeni versiya quraşdırılıb","Newer version installed","Установлена более новая версия"):local("Quraşdırılıb","Installed","Установлено");
      desc.setText(state.isEmpty()?summary:state+"  ·  "+summary);
     });
     LinearLayout actions=m.panel(card,true,false);
+    String more=local("Ətraflı","Details","Подробнее");
+    Button detail=m.button(m.panel(card,true,false),more,false,()->{
+     Popup popup=new Popup(m).setTitle(row[0]).setMessage(summary+"\n\n"+detail(m,row)).setNegativeButton(Lang.t("Bağla"),null);
+     if(cached(m,row).isFile()&&!m.installer.working)popup.setPositiveButton(local("Keşi sil","Clear cache","Очистить кэш"),(d,n)->{
+      if(!m.installer.working){cached(m,row).delete();m.refreshStore.run();}
+     });
+     else if(!manual&&!m.installer.working)popup.setPositiveButton(local("Oflayn saxla","Save offline","Сохранить офлайн"),(d,n)->{
+      m.installer.read(new Intent(),row,false,true);
+     });
+     popup.show();
+    });
+    detail.setTextColor(m.MUTED);detail.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+    title.setOnClickListener(v->detail.performClick());
     for(boolean direct:new boolean[]{false,true}){
      Button action=m.button(actions,direct?Lang.t("Quraşdır"):local("+ Növbəyə","+ Queue","+ В очередь"),direct,()->{
       if(m.installer.working||!m.scan.isEnabled()||direct&&m.bridge==null){
@@ -154,11 +223,13 @@ final class Store {
   TextView empty=m.text(list,local("Tətbiq tapılmadı","No apps found","Приложения не найдены"),16,m.MUTED,m.regular);
   Runnable filter=()->{
    for(Runnable update:filters)update.run();
-   for(android.view.View h:headings)h.setVisibility(kind[0]==0&&search.length()==0?0:8);
+   for(android.view.View h:headings)h.setVisibility(kind[0]==0&&search.length()==0&&!m.filterOffline&&!m.filterFit?0:8);
    empty.setVisibility(8);
    for(android.view.View card:cards)if(card.getVisibility()==0)return;
    empty.setVisibility(0);
   };
+  compatible.setOnCheckedChangeListener((v,b)->{m.filterFit=b;filter.run();});
+  offline.setOnCheckedChangeListener((v,b)->{m.filterOffline=b;filter.run();});
   category.setOnClickListener(v->new Popup(m).setTitle(Lang.t("Mağaza")).setItems(categories,(d,i)->{
    kind[0]=i;category.setText(categories[i]+"  ▾");filter.run();
   }).show());
@@ -170,7 +241,12 @@ final class Store {
   filter.run();
   directButtons.add(check);
   m.refreshStore=()->{
-   if(m.bridge==null){versions.clear();status.setVisibility(8);filter.run();}
+   if(m.installer.working&&m.section==6){status.setVisibility(0);status.setText(m.installer.stage.getText());}else if(m.section==6&&versions.isEmpty())status.setVisibility(8);
+   if(m.bridge==null)versions.clear();
+   boolean known=m.bridge!=null&&m.installer.api>0;
+   compatible.setEnabled(known);compatible.setAlpha(known?1f:.5f);
+   if(!known)compatible.setChecked(false);
+   filter.run();
    zone.storeButton.setEnabled(!m.installer.working&&m.scan.isEnabled());
    boolean ready=m.bridge!=null&&!m.installer.working&&m.scan.isEnabled();
    for(Button b:directButtons){

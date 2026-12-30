@@ -7,6 +7,50 @@ using System.Security.Cryptography;
 namespace ChanganApp {
     internal sealed class StoreEntry {
         internal string Name,Version,Package,Url,Hash,Description,Source;
+        // APK hash, package, min API, native ABIs, publisher certificate SHA-256, bytes.
+        static readonly Dictionary<string,string[]> Profiles=LoadProfiles();
+        static Dictionary<string,string[]> LoadProfiles(){
+            var result=new Dictionary<string,string[]>();
+            using(var r=new StreamReader(typeof(StoreEntry).Assembly.GetManifestResourceStream("profiles735"))){
+                string line;
+                while((line=r.ReadLine())!=null){
+                    var fields=line.Split('\t');result.Add(fields[1],fields);
+                }
+            }
+            return result;
+        }
+        string[] Profile {get{string[] p;return Profiles.TryGetValue(Package,out p)?p:null;}}
+        bool Known {get{return Profile!=null&&String.Equals(Profile[0],Hash,StringComparison.OrdinalIgnoreCase);}}
+        internal bool Fits(int api,string abis){
+            if(!Known||api<int.Parse(Profile[2]))return false;
+            if(Profile[3]=="")return true;
+            if(String.IsNullOrWhiteSpace(abis))return false;
+            var supported=new HashSet<string>(Profile[3].Split(','));
+            foreach(string abi in abis.Split(','))if(supported.Contains(abi.Trim()))return true;
+            return false;
+        }
+        internal string Detail(string lang,int api,string abis){
+            var p=Profile;
+            string state=!Known||api<=0||p[3]!=""&&String.IsNullOrWhiteSpace(abis)?Local(lang,"Uyğunluq naməlumdur","Compatibility unknown","Совместимость неизвестна"):
+                Fits(api,abis)?Local(lang,"API və ABI uyğundur","API and ABI match","API и ABI подходят"):Local(lang,"API və ya ABI uyğun deyil","API or ABI mismatch","API или ABI не подходят");
+            string specs=Known?"API ≥ "+p[2]+"    ·    "+(p[3]==""?Local(lang,"Bütün ABI-lər","All ABIs","Все ABI"):p[3].Replace(",",", "))+(p[5]=="0"?"":"    ·    "+(long.Parse(p[5])/1048576.0).ToString("0.0")+" MiB"):"";
+            return Package+"    ·    "+Version+" ("+Code+")\n"+state+"\n"+specs+"\n"+Url+"\n\n"+
+                Local(lang,"Nəşriyyatçı sertifikatı","Publisher certificate","Сертификат издателя")+" · SHA-256\n"+
+                (p==null?Local(lang,"Məlum deyil","Unknown","Неизвестен"):p[4])+"\nAPK · SHA-256\n"+Hash;
+        }
+        internal string CacheAction(string lang){
+            return Cached==null?Local(lang,"Oflayn saxla","Save offline","Сохранить офлайн"):Local(lang,"Keşi sil","Clear cache","Очистить кэш");
+        }
+        internal void RemoveCache(ICollection<string> queue,string lang){
+            if(queue.Contains(PathName))throw new IOException(Local(lang,"Əvvəl APK-nı növbədən çıxar","Remove the APK from the queue first","Сначала удалите APK из очереди"));
+            File.Delete(PathName);
+        }
+        internal string Offline(string lang){return Cached==null?"":Local(lang,"  ·  Oflayn","  ·  Offline","  ·  Офлайн");}
+        internal void ValidatePublisher(ApkInfo info){
+            var p=Profile;
+            if(p!=null&&(info.Certificates.Count!=1||!info.Certificates.Contains(p[4].ToUpperInvariant())))
+                throw new InvalidDataException("APK certificate SHA-256 × "+Package);
+        }
         internal int Category;
         internal long Code;
         byte[] image;
@@ -127,7 +171,7 @@ namespace ChanganApp {
         internal static void Recheck(string file){
             if(!Path.GetFullPath(file).StartsWith(root+Path.DirectorySeparatorChar,StringComparison.Ordinal))return;
             foreach(var entry in Read("en"))
-                if(file==entry.PathName){Check(file,entry.Hash);return;}
+                if(file==entry.PathName){entry.Verify(file);return;}
             throw new InvalidDataException();
         }
         string PathName {get{return Path.Combine(root,Hash,Name+"-"+Version+".apk");}}
@@ -135,6 +179,7 @@ namespace ChanganApp {
         void Verify(string file){
             Check(file,Hash);
             var info=ApkLabel.Inspect(file,false);
+            ValidatePublisher(info);
             if(info.Package!=Package||info.Split!=null||info.NeedsSplits)throw new InvalidDataException(Package);
         }
         internal string Fetch(string selected,Action<string> report=null){
