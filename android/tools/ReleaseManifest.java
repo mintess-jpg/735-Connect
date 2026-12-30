@@ -12,7 +12,7 @@ class ReleaseManifest {
   byte[] bytes=Files.readAllBytes(apk);
   StringBuilder hash=new StringBuilder();
   for(byte b:MessageDigest.getInstance("SHA-256").digest(bytes))hash.append(String.format("%02x",b&255));
-  byte[] data=(tag+ " 16 "+name+" "+hash+"\n").getBytes("UTF-8");
+  byte[] data=(tag+ " 17 "+name+" "+hash+"\n").getBytes("UTF-8");
   char[] password=Files.readAllLines(Paths.get("sdk/alpha.pass")).get(0).toCharArray();
   KeyStore store=KeyStore.getInstance("PKCS12");
   try(InputStream in=Files.newInputStream(Paths.get("sdk/alpha.jks"))){store.load(in,password);}
