@@ -1,7 +1,7 @@
 param([string]$Folder,[switch]$Initialize)
 $ErrorActionPreference='Stop'
 $c=New-Object System.Security.Cryptography.CspParameters(24)
-$c.KeyContainerName='735.Connect.Release.1'
+$c.KeyContainerName='735.Connect.Release.2'
 $c.Flags=[System.Security.Cryptography.CspProviderFlags]::UseNonExportableKey
 if(!$Initialize){$c.Flags=[System.Security.Cryptography.CspProviderFlags]::UseExistingKey}
 $r=New-Object System.Security.Cryptography.RSACryptoServiceProvider(3072,$c)
