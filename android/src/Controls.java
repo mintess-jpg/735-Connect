@@ -8,6 +8,7 @@ import java.io.*;
 import java.util.*;
 
 final class Controls {
+ static final String[] MODELS=("Auto|Qiyuan A05|UNI-V|CS55 Plus|Nevo A06|Nevo A07|Nevo Q05|Nevo Q06|Nevo Q07|Nevo E07|UNI-T|UNI-K|UNI-Z|CS35 Plus|CS75 Plus|CS95|Alsvin|Eado Plus|Lamore|Lumin|Hunter|CS85|X5 Plus|X7 Plus|CS15|Deepal G318|Deepal S09|Deepal S07|Deepal S05|CS75 Pro|Eado Max|Deepal L07|Deepal SL03|CS35 Max|F70|UNI-S").split("\\|");
  ApkPull pendingPull;
  final Main m;
  final Installer i;
@@ -25,7 +26,7 @@ final class Controls {
     case 2:save(SHOT,"image/png","735-screen.png");break;
     case 3:run("echo; echo __735_INFO__; getprop ro.product.model; getprop ro.build.version.release; getprop ro.product.cpu.abilist; wm size; wm density; grep MemTotal /proc/meminfo; df -k /data",null,null);break;
     case 4:save(LOG,"text/plain","735-diagnostics.txt");break;
-    case 5:select("model",("Auto|Qiyuan A05|UNI-V|CS55 Plus|Nevo A06|Nevo A07|Nevo Q05|Nevo Q06|Nevo Q07|Nevo E07|UNI-T|UNI-K|UNI-Z|CS35 Plus|CS75 Plus|CS95|Alsvin|Eado Plus|Lamore|Lumin|Hunter|CS85|X5 Plus|X7 Plus|CS15|Deepal G318|Deepal S09|Deepal S07|Deepal S05|CS75 Pro|Eado Max|Deepal L07|Deepal SL03|CS35 Max|F70|UNI-S").split("\\|"));break;
+    case 5:select("model",MODELS);break;
     case 6:select("lang",new String[]{"Azərbaycan","English","Русский"});break;
     case 7:select("accent",new String[]{"Mint","Amber","Coral","Ice"});break;
     case 8:select("font",new String[]{"100%","115%","130%"});break;
@@ -57,6 +58,7 @@ final class Controls {
   // Export only allowlisted diagnostics, never the terminal or USB identifiers.
   String report="735 Connect 2.3.0-beta.2\nPhone API "+android.os.Build.VERSION.SDK_INT+
    "\nUSB devices "+m.manager.getDeviceList().size()+"\nADB "+(m.bridge!=null)+"\nHead unit API "+i.api+"\nQueue "+i.queue.size();
+  int inset=id==EXPORT?i.zone.dp:0;
   int token=i.begin(T("İxrac"));
   m.worker.execute(()->{
    File tmp=null;
@@ -65,12 +67,12 @@ final class Controls {
     else{
      tmp=File.createTempFile("export735-",".apk",m.getCacheDir());
      try(InputStream in=m.getAssets().open("cert.jks")){
-      Signer.sign(in,"123456789".toCharArray(),i.apk,tmp,i.info.applicationInfo.minSdkVersion);
+      Signer.signCopy(in,"123456789".toCharArray(),i.apk,tmp,i.info.applicationInfo.minSdkVersion,inset);
      }
      try(InputStream in=new FileInputStream(tmp)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}
     }
     out.flush();m.post(token,()->i.finish(T("Saxlanıldı")));
-   }catch(Exception|LinkageError e){m.post(token,()->i.finish(T("İxrac alınmadı")));}
+   }catch(Exception|LinkageError e){m.post(token,()->i.finish("Safezone".equals(e.getMessage())?ZonePicker.error():T("İxrac alınmadı")));}
    finally{if(tmp!=null)tmp.delete();}
   });
  }

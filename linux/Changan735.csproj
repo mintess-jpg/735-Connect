@@ -14,7 +14,7 @@
 <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.9" />
 <EmbeddedResource Include="../android/assets/store.tsv" LogicalName="store735"/>
 <EmbeddedResource Include="../android/assets/icons/*.png" LogicalName="%(Filename)%(Extension)"/>
-<Compile Include="*.cs;../src/Store.cs;../src/InAppApkSigner.cs;../src/Localization.cs;../src/AppCatalog.cs;../src/ApkLabel.cs;../src/ApkInspector.cs;../src/DeviceProfile.cs;../src/PixelSketch.cs;../src/Compatibility.cs;../src/Updates.cs;../src/UpdatePanel.cs" />
+<Compile Include="*.cs;../src/Safezone.cs;../src/Store.cs;../src/InAppApkSigner.cs;../src/Localization.cs;../src/AppCatalog.cs;../src/ApkLabel.cs;../src/ApkInspector.cs;../src/DeviceProfile.cs;../src/PixelSketch.cs;../src/Compatibility.cs;../src/Updates.cs;../src/UpdatePanel.cs" />
 <Content Include="../cert.jks" Condition="Exists('../cert.jks')" CopyToOutputDirectory="PreserveNewest" />
 <Content Include="../logo.png" CopyToOutputDirectory="PreserveNewest" />
 <AvaloniaResource Include="../fonts/*.ttf" Link="fonts/%(Filename)%(Extension)" />

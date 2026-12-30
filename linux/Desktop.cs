@@ -412,6 +412,7 @@ namespace ChanganApp
                 check.IsEnabled=!string.IsNullOrEmpty(dev.Serial);
                 Hint(check,T("DeviceRequiredMsg"));
                 section.Children.Add(result);
+                section.Children.Add(ZoneOptions(storeZone));
                 int index=0;
                 foreach(var entry in StoreEntry.Read(config.Lang)){
                     if(index==0||index==2){var group=Label(index==0?"735   /   "+MarketText("Bizim tətbiqlər","Our apps","Наши приложения"):MarketText("Digər tətbiqlər","More apps","Другие приложения"),14,accent,true);groups.Add(group);section.Children.Add(group);}
@@ -582,6 +583,17 @@ namespace ChanganApp
 #endif
             await dlg.ShowDialog(this);
         }
+        readonly ApkLabel.ZoneSelection queueZone=new ApkLabel.ZoneSelection(),storeZone=new ApkLabel.ZoneSelection();
+        Control ZoneOptions(ApkLabel.ZoneSelection zone){
+            var steps=ApkLabel.ZoneSelection.Steps;
+            var inset=Select(steps.Select(v=>"+"+v+" dp").ToArray(),Array.IndexOf(steps,zone.Top),n=>zone.Top=steps[n]);
+            inset.IsVisible=zone.Model!=0;inset.Width=110;
+            var model=Select(new[]{MarketText("Sönülü","Off","Выкл.")}.Concat(Models).ToArray(),zone.Model,n=>{
+                zone.Model=n;inset.IsVisible=n!=0;inset.SelectedIndex=Array.IndexOf(steps,zone.Top);
+            });
+            model.Width=170;
+            return Row(Label("Safezone",14,muted),model,inset);
+        }
         Control InstallView(){
             var files=Stack();
             foreach(var path in queue){
@@ -616,7 +628,7 @@ namespace ChanganApp
             var body=Stack(queueHeader,
                 queue.Count==0?(Control)zone:new ScrollViewer{MaxHeight=190,Content=files},
                 Label(T("Method"),14,muted),Select(methods.Select(T).ToArray(),mode,n=>mode=n),
-                Row(permissions,reinstall),install);
+                ZoneOptions(queueZone),Row(permissions,reinstall),install);
             DragDrop.SetAllowDrop(body,true);
             body.AddHandler(DragDrop.DropEvent,(s,e)=>{if(!busy)Add((e.DataTransfer.TryGetFiles()??Array.Empty<IStorageItem>()).Select(x=>x.TryGetLocalPath()));});
             return body;
@@ -642,6 +654,8 @@ namespace ChanganApp
             if(dev.Serial==null)return;
             int m=storeFile!=null?1:mode==0?await Choose(T("PromptQuestion"),methods.Skip(1).Select(T).ToArray()):mode;
             if(m<1||m>4)return;
+            int inset=(storeFile==null?queueZone:storeZone).Top;
+            if(inset>0&&m!=1&&m!=3){Log(MarketText("Safezone üçün imzalama seç.","Choose signing for Safezone.","Для Safezone выберите подпись."));return;}
             int ok=0;
             var files=storeFile==null?queue.ToArray():new[]{storeFile};
             foreach(var file in files){
@@ -649,7 +663,12 @@ namespace ChanganApp
                 try{
                     Log(Path.GetFileName(file)+" · "+T(methods[m]));
                     await Task.Run(()=>{StoreEntry.Recheck(file);if(storeFile!=null)StoreEntry.Check(Device.Cert,StoreEntry.Cert);});
-                    if(m==1||m==3)await Task.Run(()=>Device.Sign(file,tmp));
+                    if(m==1||m==3)await Task.Run(()=>{
+                        if(inset==0){Device.Sign(file,tmp);return;}
+                        string adjusted=tmp+".zone";
+                        try{ApkLabel.Safezone.Create(file,adjusted,inset);Device.Sign(adjusted,tmp);}
+                        finally{File.Delete(adjusted);}
+                    });
                     var candidate=m==1||m==3?tmp:file;
                     ApkInfo info;
                     try{info=await Task.Run(()=>ApkLabel.Inspect(candidate,false));}

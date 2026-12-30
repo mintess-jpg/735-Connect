@@ -18,6 +18,7 @@ final class Installer {
  final TextView summary,stage;
  final ProgressBar bar;
  final Spinner sign;
+ final ZonePicker zone;
  static final Uri CHANGAN=Uri.parse("asset:///cert.jks");
  File apk;
  PackageInfo info;
@@ -47,6 +48,7 @@ final class Installer {
    }
    public void onNothingSelected(AdapterView<?> parent){}
   });
+  zone=new ZonePicker(m,panel);
   LinearLayout actions=m.panel(panel,true,false);
   browse=m.button(actions,Lang.t("APK seç"),false,()->pick(PICK));
   install=m.button(actions,Lang.t("Quraşdır"),true,()->inspect(true));
@@ -74,7 +76,7 @@ final class Installer {
   connection.setText("●   "+T(online?"USB  /  Qoşuldu":m.selected==null?"USB  /  Ayrıldı":"USB  /  ADB aşkarlandı")+"   ›");
   connection.setTextColor(online?Main.MINT:Main.MUTED);
   boolean ready=!busy&&!working;
-  enable(browse,ready);enable(sign,ready);enable(apps,ready&&m.bridge!=null);enable(systemApps,ready&&m.bridge!=null);
+  enable(zone.button,ready);enable(browse,ready);enable(sign,ready);enable(apps,ready&&m.bridge!=null);enable(systemApps,ready&&m.bridge!=null);
   enable(install,ready&&m.bridge!=null&&apk!=null);
   enable(jobs,ready&&apk!=null);enable(inspect,ready&&apk!=null);enable(export,ready&&apk!=null);
   if(working){enable(m.scan,false);enable(m.send,false);enable(m.connect,false);}
@@ -262,8 +264,9 @@ final class Installer {
   if(api>0&&info.applicationInfo.minSdkVersion>api){note(Lang.t("Uyğun deyil · avtomobil API ")+api);return;}
   Item target=current;Bridge session=m.bridge;
   int mode=target.direct?1:sign.getSelectedItemPosition();
+  if(zone.dp>0&&mode==0){note(Main.tr("Safezone üçün imzalama seç.","Choose signing for Safezone.","Для Safezone выберите подпись."));return;}
   new Popup(m).setTitle(Lang.t("Avtomobilə quraşdırılsın?"))
-   .setMessage(summary.getText()+"\n\n"+(mode==1?Lang.t("Changan açarı ilə imzalanacaq."):mode==2?Lang.t("İmza dəyişəcək. Öz PKCS#12 faylını seç."):Lang.t("Mövcud imza saxlanacaq."))+
+   .setMessage((zone.dp==0?"":zone.label()+"\n")+summary.getText()+"\n\n"+(mode==1?Lang.t("Changan açarı ilə imzalanacaq."):mode==2?Lang.t("İmza dəyişəcək. Öz PKCS#12 faylını seç."):Lang.t("Mövcud imza saxlanacaq."))+
     Lang.t("\nEyni paket varsa, yenilənəcək. Yalnız etibar etdiyin APK-nı avtomobil dayananda quraşdır."))
    .setNegativeButton(Lang.t("Ləğv et"),null).setPositiveButton(Lang.t("Davam et"),(d,w)->{
     if(current==target&&session==m.bridge&&m.bridge!=null&&!working){if(mode==1)start(CHANGAN,"123456789".toCharArray());else if(mode==2)pick(KEY);else start(null,new char[0]);}
@@ -291,6 +294,7 @@ final class Installer {
   Item installing=current;
   Bridge link=m.bridge;String pass=m.pass.getText().toString();File source=installing.file;
   if(current.direct&&key!=CHANGAN)return;
+  final int inset=zone.dp;
   String expected=current.hash;
   int min=info.applicationInfo.minSdkVersion;
   int token=begin(key==null?Lang.t("Köçürülür…"):Lang.t("İmzalanır…"));
@@ -301,7 +305,7 @@ final class Installer {
     if(key!=null){
      signed=File.createTempFile("signed735-",".apk",m.getCacheDir());
      try(InputStream stream=key==CHANGAN?m.getAssets().open("cert.jks"):m.getContentResolver().openInputStream(key)){
-      Signer.sign(stream,secret,source,signed,min);
+      Signer.signCopy(stream,secret,source,signed,min,inset);
      }
      PackageInfo check=m.getPackageManager().getPackageArchiveInfo(signed.getPath(),PackageManager.GET_SIGNING_CERTIFICATES);
      if(check==null||check.signingInfo==null)throw new IOException();
@@ -334,7 +338,7 @@ final class Installer {
      finish(result);
     });
    }catch(Exception|LinkageError e){
-    if(transfer)fail(token,link);else m.post(token,()->finish(Lang.t("İmzalama alınmadı · açarı, parolu və APK-nı yoxla")));
+    if(transfer)fail(token,link);else if("Safezone".equals(e.getMessage()))m.post(token,()->finish(ZonePicker.error()));else m.post(token,()->finish(Lang.t("İmzalama alınmadı · açarı, parolu və APK-nı yoxla")));
    }finally{Arrays.fill(secret,'\0');if(signed!=null)signed.delete();}
   });
  }

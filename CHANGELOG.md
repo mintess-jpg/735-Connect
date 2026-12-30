@@ -26,6 +26,26 @@
 - Добавлены значки и индикатор загрузки. После первого ручного импорта из APKMirror Android повторно использует проверенный APK Waze.
 - Исправлены отступы бокового меню и контраст тёмной темы Windows.
 
+## v2.2.5 · Safezone
+
+### English
+- **Windows and Linux** — Install v2.2.5 manually once to trust the new desktop update key. Future releases signed with this key can be verified in-app. Android keeps its existing signing key.
+- **Safezone** is off by default. Before installing a signed APK, select a vehicle and set the extra top margin. Start with 32 dp and adjust for your display. This is a starting value, not a factory measurement.
+- Windows, Linux and Android modify a temporary copy of supported XML layouts. The original APK and head unit settings stay unchanged. Android also supports signing and exporting a copy without a vehicle.
+- Custom or dynamically drawn screens may not respond. If no compatible main layout is found, Safezone stops before installation. A different signature can prevent an in-place update.
+
+### Azərbaycan dili
+- **Windows və Linux** — Yeni yeniləmə açarına keçmək üçün v2.2.5-i bir dəfə əl ilə quraşdırın. Sonrakı imzalı buraxılışları proqram özü yoxlaya biləcək. Android imzası dəyişməyib.
+- **Safezone** ilkin olaraq sönülüdür. İmzalı APK quraşdırmazdan əvvəl modeli seç və yuxarı boşluğu təyin et. 32 dp sınaq üçün başlanğıc dəyəridir. Ekrana uyğun tənzimlə.
+- Windows, Linux və Android yalnız uyğun XML düzülüşünün müvəqqəti nüsxəsini dəyişir. Orijinal APK və avtomobilin ayarları olduğu kimi qalır. Android-də avtomobil olmadan da nüsxəni imzalayıb saxlamaq mümkündür.
+- Dinamik ekranlarda nəticə fərqlənə bilər. Uyğun əsas ekran tapılmasa, quraşdırma başlamır. Fərqli imza mövcud tətbiqin üzərinə yeniləməyə mane ola bilər.
+
+### Русский
+- **Windows и Linux** — Один раз установите v2.2.5 вручную для перехода на новый ключ обновлений. Последующие версии с этим ключом можно проверять в приложении. Ключ Android не изменился.
+- **Safezone** по умолчанию выключена. Перед установкой подписанного APK выберите модель и верхний отступ. Начните с 32 dp и настройте под экран. Это пробное значение.
+- В Windows, Linux и Android меняется только временная копия совместимой XML-разметки. Исходный APK и настройки автомобиля сохраняются. На Android можно подписать и сохранить копию без подключения к машине.
+- Динамические экраны могут не учитывать отступ. Если подходящей разметки нет, установка не начнётся. Другая подпись может помешать обновлению поверх существующего приложения.
+
 ## v2.2.4 · Windows, Linux & Android
 
 - **EN** — The dashboard shows USB setup steps when disconnected. Queue Store apps before connecting, or install with Changan signing once connected. A different signature can prevent updates to an existing app. The ADB password starts hidden. Settings now has horizontal tabs. The terminal opens during operations and collapses with a rounded chevron. Text and rounded controls use smoother rendering.

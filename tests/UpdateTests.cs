@@ -26,7 +26,7 @@ class UpdateTests {
         Assert(Updates.Rank("v2.2.0-beta.10")<Updates.Rank(tag));
         Assert(Updates.Rank("v2.1.0")>Updates.Rank("v2.1.0-rc.9"));
         Assert(Updates.Rank("v2.1.0-beta.01")==null&&Updates.Rank("v2.1.0/evil")==null);
-        var sample=Encoding.UTF8.GetBytes("[{\"tag_name\":\"v2.3.0-beta.10\",\"prerelease\":true},{\"tag_name\":\"v2.2.5\",\"body\":\"hello\",\"assets\":[{\"name\":\"file\",\"size\":1}]},{\"tag_name\":\"v3.0.0\",\"draft\":true}]");
+        var sample=Encoding.UTF8.GetBytes("[{\"tag_name\":\"v2.3.0-beta.10\",\"prerelease\":true},{\"tag_name\":\"v2.2.6\",\"body\":\"hello\",\"assets\":[{\"name\":\"file\",\"size\":1}]},{\"tag_name\":\"v3.0.0\",\"draft\":true}]");
         var feed=(Updates.Release[])new DataContractJsonSerializer(typeof(Updates.Release[])).ReadObject(new MemoryStream(sample));
         Assert(Updates.Choose(feed,false).assets[0].name=="file");
         Assert(Updates.Choose(feed,true).tag_name=="v2.3.0-beta.10");
