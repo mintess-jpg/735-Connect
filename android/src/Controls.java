@@ -56,12 +56,13 @@ final class Controls {
   if(id!=EXPORT&&id!=LOG)return;
   if(id==EXPORT&&i.apk==null)return;
   // Export only allowlisted diagnostics, never the terminal or USB identifiers.
-  String report="735 Connect 2.3.0-beta.2\nPhone API "+android.os.Build.VERSION.SDK_INT+
+  String report="735 Connect 2.3.0-beta.3\nPhone API "+android.os.Build.VERSION.SDK_INT+
    "\nUSB devices "+m.manager.getDeviceList().size()+"\nADB "+(m.bridge!=null)+"\nHead unit API "+i.api+"\nQueue "+i.queue.size();
-  int inset=id==EXPORT?i.zone.dp:0;
+  int requested=id==EXPORT?i.zone.pixels:0;Bridge car=m.bridge;String password=m.pass.getText().toString();
   int token=i.begin(T("İxrac"));
   m.worker.execute(()->{
    File tmp=null;
+   try{int inset=ZonePicker.resolve(requested,car,password);
    try(OutputStream out=m.getContentResolver().openOutputStream(uri,"wt")){
     if(id==LOG)out.write(report.getBytes("UTF-8"));
     else{
@@ -72,7 +73,7 @@ final class Controls {
      try(InputStream in=new FileInputStream(tmp)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}
     }
     out.flush();m.post(token,()->i.finish(T("Saxlanıldı")));
-   }catch(Exception|LinkageError e){m.post(token,()->i.finish("Safezone".equals(e.getMessage())?ZonePicker.error():T("İxrac alınmadı")));}
+   }}catch(Exception|LinkageError e){m.post(token,()->i.finish("SafezoneAuto".equals(e.getMessage())?ZonePicker.measureError():"Safezone".equals(e.getMessage())?ZonePicker.error():T("İxrac alınmadı")));}
    finally{if(tmp!=null)tmp.delete();}
   });
  }

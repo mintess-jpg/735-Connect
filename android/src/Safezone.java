@@ -5,6 +5,35 @@ import java.util.zip.*;
 import java.nio.charset.StandardCharsets;
 
 final class Safezone {
+    // The phone's WindowInsets belong to the phone. Query display 0 on the USB target.
+    static int detect(String dump){
+        if(dump==null||dump.length()>1048576)return 0;
+        java.util.regex.Pattern display=java.util.regex.Pattern.compile("(?i)(?:^|\\s)(?:Display:\\s*(?:mDisplayId=)?|Display\\s+#?|mDisplayId=|displayId=)([0-9]+)\\b");
+        java.util.regex.Pattern type=java.util.regex.Pattern.compile("(?i)(?:m?type=|InsetsSource[: ]+\\s*)(?:ITYPE_STATUS_BAR|statusBars|STATUS_BAR)\\b");
+        java.util.regex.Pattern frame=java.util.regex.Pattern.compile("(?i)(?:mFrame|frame)\\s*=\\s*(?:Rect\\(\\s*|\\[)\\s*0\\s*,\\s*0\\s*(?:\\]\\[|-)\\s*([0-9]{2,5})\\s*,\\s*([0-9]{1,4})\\s*[\\])]");
+        java.util.regex.Pattern stable=java.util.regex.Pattern.compile("(?i)\\b(?:mStable|stable|mStableInsets|stableInsets)\\s*=\\s*(?:Rect\\(\\s*|\\[)\\s*0\\s*,\\s*([0-9]{1,4})\\s*(?:\\]\\[|-)");
+        java.util.regex.Pattern hidden=java.util.regex.Pattern.compile("(?i)(?:mVisible|visible)\\s*=\\s*false");
+        int top=0,fallback=0;boolean primary=true;
+        for(String line:dump.split("\n")){
+            java.util.regex.Matcher id=display.matcher(line);
+            if(id.find())primary=id.group(1).equals("0");
+            if(!primary)continue;
+            if(type.matcher(line).find()){
+                java.util.regex.Matcher f=frame.matcher(line);
+                if(hidden.matcher(line).find()||!f.find())return 0;
+                int px=Integer.parseInt(f.group(2));
+                if(px<1||px>320||Integer.parseInt(f.group(1))<320||top!=0&&top!=px)return 0;
+                top=px;
+            }else{
+                java.util.regex.Matcher s=stable.matcher(line);
+                if(s.find()){
+                    int px=Integer.parseInt(s.group(1));
+                    if(px!=0)fallback=fallback==0||fallback==px?px:-1;
+                }
+            }
+        }
+        return top>0?top:fallback>0&&fallback<=320?fallback:0;
+    }
     static class Source {
         final RandomAccessFile file;
         final ZipFile zip;
@@ -36,12 +65,12 @@ final class Safezone {
         void zeros(int n)throws IOException{if(n>0)write(new byte[n],0,n);}
     }
     static int crc32(byte[] data){CRC32 crc=new CRC32();crc.update(data);return (int)crc.getValue();}
-    static File create(File source,File cache,int dp)throws IOException{
+    static File create(File source,File cache,int pixels)throws IOException{
         File dest=File.createTempFile("safezone735-",".apk",cache);
         try{
             try(RandomAccessFile f=new RandomAccessFile(source,"r");ZipFile z=new ZipFile(source);
                 OutputStream out=new BufferedOutputStream(new FileOutputStream(dest))){
-                rebuild(new Source(f,z),new Sink(out),dp);
+                rebuild(new Source(f,z),new Sink(out),pixels);
             }
             return dest;
         }catch(Exception e){dest.delete();throw new IOException("Safezone",e);}
@@ -116,8 +145,8 @@ final class Safezone {
         System.arraycopy(b,at,r,at+n,b.length-at);
         return r;
     }
-    static byte[] patch(byte[] b,int dp){
-        require(dp>=1&&dp<=160&&u(b,0)==3&&get(b,4)==b.length);
+    static byte[] patch(byte[] b,int pixels){
+        require(pixels>=1&&pixels<=320&&u(b,0)==3&&get(b,4)==b.length);
         int pool=u(b,2), map=end(b,pool,b.length);
         require(u(b,pool)==1&&u(b,pool+2)==28&&get(b,pool+12)==0&&u(b,map)==384);
         int count=get(b,pool+8), size=get(b,map+4), ids=(size-8)/4, ns=-1,name=-1;
@@ -163,15 +192,15 @@ final class Safezone {
             for(int j=root+30;j<=root+34;j+=2)if(u(b,j)>index)set2(b,j,u(b,j)+1);
         }else{
             int dim=get(b,a+16);
-            require(b[a+15]==5&&(dim&255)==1&&dim>=0);
-            dp+=dim>>8;
+            require(b[a+15]==5&&dim>=0&&(dim==0||(dim&255)==0));
+            pixels=Math.max(pixels,dim>>8);
         }
         put(b,a,ns);put(b,a+4,name);put(b,a+8,-1);put(b,a+12,0x05000008);
-        put(b,a+16,(dp<<8)|1);put(b,4,b.length);
+        put(b,a+16,pixels<<8);put(b,4,b.length);
         return b;
     }
     // Copy unchanged local records verbatim. Preserve alignment for native libraries and resources.
-    static void rebuild(Source input,Sink output,int dp) throws IOException {
+    static void rebuild(Source input,Sink output,int pixels) throws IOException {
         int length=input.length;
         byte[] tail=input.read(Math.max(0,length-65557),Math.min(length,65557));
         int e=tail.length-22;
@@ -205,7 +234,7 @@ final class Safezone {
             require(span>0&&offset<=cd-span);
             if(path.startsWith("META-INF/")&&(path.endsWith(".SF")||path.endsWith(".RSA")||path.endsWith(".DSA")||path.endsWith(".EC")||path.equals("META-INF/MANIFEST.MF"))){p+=record;continue;}
             if(targets.contains(path)){
-                byte[] xml=patch(input.entry(path,1048576),dp);
+                byte[] xml=patch(input.entry(path,1048576),pixels);
                 layoutBytes+=xml.length;require(layoutBytes<=16777216);
                 int crc=crc32(xml),pad=(4-(output.pos+30+n)%4)%4;
                 put(table,p+42,output.pos);

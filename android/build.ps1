@@ -10,7 +10,7 @@ if(!(Test-Path assets/cert.jks)){Write-Warning 'Optional Changan signing key not
 if((Get-FileHash sdk/apksig.jar).Hash -ne '632690BF641B429DCB31650E6B2F6A2E87C4AC8AFD45A6BA3CBC99FB1612178F'){throw 'Check apksig 4.2.2'} 
 & "$bt/aapt.exe" package -f -m -J out -M AndroidManifest.xml -S res -A assets -I $api -F out/base.apk
 CheckResult
-javac -encoding UTF-8 --release 8 -classpath "$api;sdk/apksig.jar" -d out/classes src/ApkPull.java src/Popup.java src/Controls.java src/Lang.java src/Updates.java src/ZonePicker.java src/Safezone.java src/Store.java src/Installer.java src/SignPage.java src/Signer.java src/Main.java src/Bridge.java out/az/mintess/connect735/R.java
+javac -encoding UTF-8 --release 8 -classpath "$api;sdk/apksig.jar" -d out/classes src/ApkPull.java src/Popup.java src/Controls.java src/Lang.java src/Updates.java src/ZonePicker.java src/Safezone.java src/Catalog.java src/Store.java src/Installer.java src/SignPage.java src/Signer.java src/Main.java src/Bridge.java out/az/mintess/connect735/R.java
 CheckResult
 jar cf out/code.jar -C out/classes .
 CheckResult
@@ -28,7 +28,7 @@ if(!(Test-Path sdk/alpha.jks)){
  keytool -genkeypair -keystore sdk/alpha.jks -storepass:env STORE_PASS -alias mobile -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=735 Connect Mobile Alpha'
  CheckResult
 }
-$apk='735-Connect-Mobile-v2.3.0-beta.2.apk'
+$apk='735-Connect-Mobile-v2.3.0-beta.3.apk'
 java -jar "$bt/lib/apksigner.jar" sign --ks sdk/alpha.jks --ks-pass file:sdk/alpha.pass --out $apk out/aligned.apk
 CheckResult
 java -jar "$bt/lib/apksigner.jar" verify --verbose $apk

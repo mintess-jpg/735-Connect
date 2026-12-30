@@ -9,7 +9,79 @@ namespace ChanganApp {
         internal string Name,Version,Package,Url,Hash,Description,Source;
         internal int Category;
         internal long Code;
-        internal Stream Icon(){return typeof(StoreEntry).Assembly.GetManifestResourceStream(Package+".png");}
+        byte[] image;
+        internal Stream Icon(){return image==null?typeof(StoreEntry).Assembly.GetManifestResourceStream(Package+".png"):new MemoryStream(image,false);}
+        const string endpoint="https://raw.githubusercontent.com/mintess-jpg/735-Store/main/catalog.v1";
+        static readonly string cache=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"735Connect","catalog.v1");
+        internal static volatile string Catalog;
+        static DateTime next;
+        static readonly object gate=new object();
+        internal static bool Due {get{return DateTime.UtcNow>=next;}}
+        internal static int VerifyCatalog(string file,out string data){
+            if(file.Length>4194304||file.IndexOf('\n')!=512)throw new InvalidDataException();
+            var body=file.Substring(513);
+            using(var rsa=RSA.Create()){
+                rsa.ImportParameters(new RSAParameters{Modulus=Convert.FromBase64String("vQqApZLiBIZ6GkRlrcDGp+gFwN2Yx9i5drcjNUhftx/SFXQOez7Y9TPFyHZzltfwXVJAmebC4dqQQnqW37GwFIAHi6AYVdtdEtqm8wmHrfHAyjcTtkJQxgYYbK8mZBh6oUIjGo6u+5mffo0JLyXsbrWV0akRFEuqwKyP4+YY9V3aB0TVSjleHqKxWHRoRjjEnEEyS4DE5SZwEfembQChnQJdJRa1+MBuHoF3mSxoTbNhBi8OVxRsYyDOwPpe1YyNaaiHs+Uex0QO7B58SQ6hkOQEipvoPaE3U9P86gyynnyZ2KHqzcIUTD/wOE9kgtOhCiaX1wJ2uM128ScQH6vamI4a8yNFGl9Th7MSq7Ji5bKAZReF7HJCeR/V87JDbC2ETQbGzU05W69exwK/YOS9n8PujILAQHuYeYzGuifJSLM8KKXNUd9leGNMsVOe3REoQX0/EXcw9mb/XFqnWbUS+GM66zBIPHgzqZO43giz4+npPevQ93jX9ngK+tPylaZB"),Exponent=new byte[]{1,0,1}});
+                if(!rsa.VerifyData(System.Text.Encoding.UTF8.GetBytes(body),Convert.FromBase64String(file.Substring(0,512)),HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1))throw new InvalidDataException();
+            }
+            string[] lines=body.Split('\n');
+            if(lines.Length>101||!Match(lines[0],@"735-Store\t1\t[1-9][0-9]{0,8}"))throw new InvalidDataException();
+            var seen=new HashSet<string>();bool other=false;
+            for(int i=1;i<lines.Length;i++){
+                var a=lines[i].Split('\t');
+                if(a.Length!=11||!Match(a[0],@"[\w .+-]{1,70}")||!Match(a[1],@"[\w.+-]{1,40}")||
+                    !Match(a[2],@"[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+")||!seen.Add(a[2])||
+                    !Match(a[3],@"https://(github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.+-]+/[\w.+-]+\.apk|f-droid\.org/repo/[\w.+-]+\.apk|www\.apkmirror\.com/apk/[\w/-]+/)")||!Match(a[4],"[A-Fa-f0-9]{64}")||
+                    !Match(a[8],"[0-9]{1,18}")||!Match(a[9],"[1-6]")||other&&a[9]=="1")throw new InvalidDataException();
+                other=a[9]!="1";
+                for(int j=5;j<=7;j++)if(a[j].Length==0||a[j].Length>1500)throw new InvalidDataException();
+                var png=Convert.FromBase64String(a[10]);
+                if(png.Length<33||png.Length>196608||BitConverter.ToString(png,0,8)!="89-50-4E-47-0D-0A-1A-0A")throw new InvalidDataException();
+                for(int p=16;p<=20;p+=4){
+                    int size=IPAddress.NetworkToHostOrder(BitConverter.ToInt32(png,p));
+                    if(size<1||size>512)throw new InvalidDataException();
+                }
+            }
+            data=lines.Length==1?"":body.Substring(lines[0].Length+1);
+            return int.Parse(lines[0].Split('\t')[2]);
+        }
+        static bool Match(string s,string regex){return System.Text.RegularExpressions.Regex.IsMatch(s,@"\A"+regex+@"\z");}
+        static int revision;
+        internal static bool Refresh(bool manual){
+            lock(gate){
+                if(!manual&&!Due)return true;
+                next=DateTime.UtcNow.AddMinutes(10);
+                string tmp=cache+"."+Guid.NewGuid().ToString("N");
+                try{
+                    if(Catalog==null)try{
+                        if(new FileInfo(cache).Length<=4194304){
+                            string saved;revision=VerifyCatalog(File.ReadAllText(cache),out saved);Catalog=saved;
+                        }
+                    }catch(Exception){}
+                    ServicePointManager.SecurityProtocol|=SecurityProtocolType.Tls12;
+                    var req=(HttpWebRequest)WebRequest.Create(endpoint);
+                    req.AllowAutoRedirect=false;req.Timeout=req.ReadWriteTimeout=8000;
+                    using(var res=(HttpWebResponse)req.GetResponse())
+                    using(var input=res.GetResponseStream())
+                    using(var mem=new MemoryStream()){
+                        if(res.StatusCode!=HttpStatusCode.OK)return false;
+                        var buf=new byte[16384];int n;
+                        while((n=input.Read(buf,0,buf.Length))>0){
+                            if(mem.Length+n>4194304)return false;
+                            mem.Write(buf,0,n);
+                        }
+                        string data;var raw=mem.ToArray();
+                        int v=VerifyCatalog(new System.Text.UTF8Encoding(false,true).GetString(raw),out data);
+                        if(v<=revision)return v==revision&&data==Catalog;
+                        Directory.CreateDirectory(Path.GetDirectoryName(cache));
+                        File.WriteAllBytes(tmp,raw);
+                        if(File.Exists(cache))File.Replace(tmp,cache,null);else File.Move(tmp,cache);
+                        revision=v;Catalog=data;return true;
+                    }
+                }catch(Exception){return false;}
+                finally{try{File.Delete(tmp);}catch(IOException){}catch(UnauthorizedAccessException){}}
+            }
+        }
         internal static string[] Categories(string lang){
             return new[]{Local(lang,"Hamısı","All apps","Все приложения"),"735",Local(lang,"Klaviatura","Keyboard","Клавиатура"),
                 Local(lang,"Naviqasiya","Navigation","Навигация"),Local(lang,"Media","Media","Медиа"),Local(lang,"Xidmətlər","Services","Сервисы"),Local(lang,"Telefon bağlantısı","Phone projection","Проекция телефона")};
@@ -31,7 +103,8 @@ namespace ChanganApp {
             return lang=="az"?az:lang=="ru"?ru:en;
         }
         internal static IEnumerable<StoreEntry> Read(string lang){
-            using(var reader=new StreamReader(typeof(StoreEntry).Assembly.GetManifestResourceStream("store735"))){
+            var snapshot=Catalog;
+            using(TextReader reader=snapshot!=null?(TextReader)new StringReader(snapshot):new StreamReader(typeof(StoreEntry).Assembly.GetManifestResourceStream("store735"))){
                 string line;
                 while((line=reader.ReadLine())!=null){
                     var a=line.Split('\t');
@@ -39,7 +112,7 @@ namespace ChanganApp {
                     if(uri.Scheme!="https"||!uri.IsDefaultPort||uri.UserInfo!="")throw new InvalidDataException();
                     string source=uri.Host=="github.com"?"GitHub":uri.Host=="f-droid.org"?"F-Droid":uri.Host=="www.apkmirror.com"?"APKMirror":null;
                     if(source==null)throw new InvalidDataException();
-                    yield return new StoreEntry{Name=a[0],Version=a[1],Package=a[2],Url=a[3],Hash=a[4],Description=Local(lang,a[5],a[6],a[7]),Source=source,Code=long.Parse(a[8]),Category=int.Parse(a[9])};
+                    yield return new StoreEntry{image=a.Length==11?Convert.FromBase64String(a[10]):null,Name=a[0],Version=a[1],Package=a[2],Url=a[3],Hash=a[4],Description=Local(lang,a[5],a[6],a[7]),Source=source,Code=long.Parse(a[8]),Category=int.Parse(a[9])};
                 }
             }
         }

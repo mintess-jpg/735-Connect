@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System;
 using System.IO;
 using System.Text;
@@ -6,13 +7,36 @@ using System.Collections.Generic;
 namespace ChanganApp {
  public static partial class ApkLabel {
   internal sealed class ZoneSelection {
+    internal static int Detect(string dump){
+        if(string.IsNullOrEmpty(dump)||dump.Length>1048576)return 0;
+        int top=0,fallback=0;bool primary=true;
+        foreach(string line in dump.Split('\n')){
+            var id=Regex.Match(line,@"(?i)(?:^|\s)(?:Display:\s*(?:mDisplayId=)?|Display\s+#?|mDisplayId=|displayId=)([0-9]+)\b");
+            if(id.Success)primary=id.Groups[1].Value=="0";
+            if(!primary)continue;
+            if(Regex.IsMatch(line,@"(?i)(?:m?type=|InsetsSource[: ]+\s*)(?:ITYPE_STATUS_BAR|statusBars|STATUS_BAR)\b")){
+                var frame=Regex.Match(line,@"(?i)(?:mFrame|frame)\s*=\s*(?:Rect\(\s*|\[)\s*0\s*,\s*0\s*(?:\]\[|-)\s*([0-9]{2,5})\s*,\s*([0-9]{1,4})\s*[\])]");
+                if(Regex.IsMatch(line,@"(?i)(?:mVisible|visible)\s*=\s*false")||!frame.Success)return 0;
+                int px=int.Parse(frame.Groups[2].Value);
+                if(px<1||px>320||int.Parse(frame.Groups[1].Value)<320||top!=0&&top!=px)return 0;
+                top=px;
+            }else{
+                var stable=Regex.Match(line,@"(?i)\b(?:mStable|stable|mStableInsets|stableInsets)\s*=\s*(?:Rect\(\s*|\[)\s*0\s*,\s*([0-9]{1,4})\s*(?:\]\[|-)");
+                if(stable.Success){
+                    int px=int.Parse(stable.Groups[1].Value);
+                    if(px!=0)fallback=fallback==0||fallback==px?px:-1;
+                }
+            }
+        }
+        return top>0?top:fallback>0&&fallback<=320?fallback:0;
+    }
     internal int Model;
     readonly Dictionary<int,int> values=new Dictionary<int,int>();
     internal int Top {
-        get{int value;return Model==0?0:values.TryGetValue(Model,out value)?value:32;}
-        set{if(Model>0&&value>=1&&value<=160)values[Model]=value;}
+        get{int value;return Model==0?0:Model==1?-1:Model==3?149:values.TryGetValue(Model,out value)?value:0;}
+        set{if(Model>=2)values[Model]=value>=1&&value<=320?value:0;}
     }
-    internal static readonly int[] Steps={8,12,16,20,24,28,32,36,40,44,48,56,64,72,80,96,112,128,144,160};
+
   }
   internal static class Safezone {
     sealed class Source {
@@ -52,10 +76,10 @@ namespace ChanganApp {
         }
         return unchecked((int)~c);
     }
-    internal static void Create(string file,string dest,int dp){
+    internal static void Create(string file,string dest,int pixels){
         using(var input=File.OpenRead(file))
         using(var output=new FileStream(dest,FileMode.CreateNew,FileAccess.Write))
-            rebuild(new Source(input),new Sink(output),dp);
+            rebuild(new Source(input),new Sink(output),pixels);
     }
     // Android binary resources, little endian. Only the main layout root is edited.
     static int u(byte[] b,int p){return (b[p]&255)|((b[p+1]&255)<<8);}
@@ -127,8 +151,8 @@ namespace ChanganApp {
         Array.Copy(b,at,r,at+n,b.Length-at);
         return r;
     }
-    static byte[] patch(byte[] b,int dp){
-        require(dp>=1&&dp<=160&&u(b,0)==3&&get(b,4)==b.Length);
+    static byte[] patch(byte[] b,int pixels){
+        require(pixels>=1&&pixels<=320&&u(b,0)==3&&get(b,4)==b.Length);
         int pool=u(b,2), map=end(b,pool,b.Length);
         require(u(b,pool)==1&&u(b,pool+2)==28&&get(b,pool+12)==0&&u(b,map)==384);
         int count=get(b,pool+8), size=get(b,map+4), ids=(size-8)/4, ns=-1,name=-1;
@@ -174,15 +198,15 @@ namespace ChanganApp {
             for(int j=root+30;j<=root+34;j+=2)if(u(b,j)>index)set2(b,j,u(b,j)+1);
         }else{
             int dim=get(b,a+16);
-            require(b[a+15]==5&&(dim&255)==1&&dim>=0);
-            dp+=dim>>8;
+            require(b[a+15]==5&&dim>=0&&(dim==0||(dim&255)==0));
+            pixels=Math.Max(pixels,dim>>8);
         }
         put(b,a,ns);put(b,a+4,name);put(b,a+8,-1);put(b,a+12,0x05000008);
-        put(b,a+16,(dp<<8)|1);put(b,4,b.Length);
+        put(b,a+16,pixels<<8);put(b,4,b.Length);
         return b;
     }
     // Copy unchanged local records verbatim. Preserve alignment for native libraries and resources.
-    static void rebuild(Source input,Sink output,int dp)  {
+    static void rebuild(Source input,Sink output,int pixels)  {
         int length=input.length;
         byte[] tail=input.read(Math.Max(0,length-65557),Math.Min(length,65557));
         int e=tail.Length-22;
@@ -216,7 +240,7 @@ namespace ChanganApp {
             require(span>0&&offset<=cd-span);
             if(path.StartsWith("META-INF/")&&(path.EndsWith(".SF")||path.EndsWith(".RSA")||path.EndsWith(".DSA")||path.EndsWith(".EC")||path.Equals("META-INF/MANIFEST.MF"))){p+=record;continue;}
             if(targets.Contains(path)){
-                byte[] xml=patch(input.entry(path,1048576),dp);
+                byte[] xml=patch(input.entry(path,1048576),pixels);
                 layoutBytes+=xml.Length;require(layoutBytes<=16777216);
                 int crc=crc32(xml),pad=(4-(output.pos+30+n)%4)%4;
                 put(table,p+42,output.pos);

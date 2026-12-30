@@ -1,5 +1,28 @@
 # 735 Connect
 
+### v2.3.0-beta.3 · Preview / Önizləmə / Предварительная версия
+
+#### English
+- **Safezone 2.0** — On Windows, Linux and Android, select Auto with the car connected over USB. Connect reads the primary display’s top inset from Android Window Manager before signing. If unavailable, choose 1–320 px manually. Vehicle Center’s 149 px layout is an experimental preset. Only supported XML layouts in a signed APK copy are adjusted. The offset stays fixed after installation. No system display or climate controls change.
+- For Windows updates from 2.2.5, install Beta 2 first or download the Beta 3 ZIP manually. Test on your head unit before relying on Auto.
+- Windows, Linux and Android check the [735 Store catalog](https://github.com/mintess-jpg/735-Store) when the store opens, at most once every ten minutes. Use **Refresh catalog** to check immediately. Signed catalog updates can add or remove apps without a Connect update.
+- If verification or download fails, the last verified catalog stays available. First launch includes nine apps. APK downloads still need a connection. APKMirror requires manual selection.
+- Android has four bottom tabs, a USB panel in the header, a separate signing shortcut under APK and grouped vehicle and diagnostic tools. The side menu remains available.
+
+#### Azərbaycan dili
+- **Safezone 2.0** — Windows, Linux və Android-də avtomobili USB ilə qoşub Auto seçin. Connect imzalamadan əvvəl əsas ekranın yuxarı sərhədini Android pəncərə sistemindən oxuyur. Ölçü alınmırsa, 1–320 px seçin. Vehicle Center-in 149 px ölçüsü sınaq profilidir. Yalnız imzalanan APK nüsxəsində dəstəklənən XML ekranları dəyişir. Boşluq quraşdırmadan sonra sabit qalır. Sistem ekranı və iqlim idarəetməsi dəyişmir.
+- Windows-da 2.2.5-dən keçid üçün əvvəl Beta 2-ni quraşdırın və ya Beta 3 ZIP faylını əl ilə endirin. Auto rejimini avtomobilinizdə yoxlayın.
+- Windows, Linux və Android-də Mağaza açıldıqda [735 Store kataloqu](https://github.com/mintess-jpg/735-Store) hər 10 dəqiqədə ən çox bir dəfə yoxlanır. Dərhal yoxlamaq üçün **Kataloqu yenilə** düyməsinə toxun. İmzalı kataloqla Connect-i yeniləmədən tətbiq əlavə etmək və siyahıdan çıxarmaq mümkündür.
+- Endirmə və ya imza yoxlaması uğursuz olsa, son təsdiqlənmiş kataloq qalır. İlk açılışda doqquz tətbiq var. APK endirmək üçün internet lazımdır. APKMirror faylı əl ilə seçilir.
+- Android-də aşağı menyuda dörd bölmə, başlıqda USB paneli, APK bölməsində imzalama keçidi var. Avtomobil və diaqnostika alətləri qruplaşdırılıb. Sol menyu saxlanılıb.
+
+#### Русский
+- **Safezone 2.0** — В Windows, Linux и Android подключите автомобиль по USB и выберите Auto. Перед подписью Connect считывает верхний отступ основного экрана из Android Window Manager. Если измерение недоступно, выберите 1–320 px вручную. 149 px из Vehicle Center — тестовый профиль. Меняются только поддерживаемые XML-макеты в подписываемой копии APK. После установки отступ фиксирован. Настройки дисплея и климата не меняются.
+- Для обновления Windows с 2.2.5 установите сначала Beta 2 или скачайте ZIP Beta 3 вручную. Проверьте режим Auto на своём автомобиле.
+- В Windows, Linux и Android при открытии магазина [каталог 735 Store](https://github.com/mintess-jpg/735-Store) проверяется не чаще одного раза в десять минут. Кнопка **Обновить каталог** запускает проверку сразу. Подписанный каталог позволяет менять список приложений без обновления Connect.
+- Если загрузка или проверка подписи не удалась, сохраняется последний проверенный каталог. Изначально доступно девять приложений. Для загрузки APK нужен интернет. Файлы APKMirror выбираются вручную.
+- В Android появились четыре вкладки внизу экрана, панель USB в заголовке и переход к подписи из раздела APK. Инструменты автомобиля и диагностики сгруппированы. Боковое меню сохранено.
+
 ## Store · Mağaza · Магазин
 
 - **EN** — Added [DiPlay 0.2.23](https://github.com/shihabal3amri/DiPlay/releases/tag/v0.2.23) (CarPlay preview) and [DiAuto 0.3.13](https://github.com/shihabal3amri/DiAuto/releases/tag/v0.3.13) (Android Auto). Both officially support BYD only. Changan compatibility is unverified.

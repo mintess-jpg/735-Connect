@@ -31,9 +31,9 @@ final class Installer {
   LinearLayout panel=m.panel(root,false,true);
   m.glyph(m.text(panel,Lang.t("APK  /  QURAŞDIRMA"),12,Main.MINT,m.mono),1,Main.MINT);
   connection=m.text(panel,"",13,Main.MUTED,m.regular);
-  connection.setGravity(android.view.Gravity.CENTER_VERTICAL);connection.setMinHeight(m.dp(44));
+  connection.setGravity(android.view.Gravity.CENTER_VERTICAL);connection.setMinHeight(m.dp(48));
   connection.setBackground(m.box(Main.BG));connection.setPadding(m.dp(12),0,m.dp(12),0);
-  connection.setOnClickListener(v->m.drawer());
+  connection.setOnClickListener(v->m.usbDrawer());
   connection.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
   summary=m.text(panel,Lang.t("Telefondan bir APK seç"),14,Main.TEXT,m.regular);
   summary.setOnClickListener(v->{if(!working&&m.scan.isEnabled())pick(PICK);});
@@ -48,9 +48,11 @@ final class Installer {
    }
    public void onNothingSelected(AdapterView<?> parent){}
   });
+  LinearLayout source=m.panel(panel,true,false);
   zone=new ZonePicker(m,panel);
   LinearLayout actions=m.panel(panel,true,false);
-  browse=m.button(actions,Lang.t("APK seç"),false,()->pick(PICK));
+  browse=m.button(source,Lang.t("APK seç"),false,()->pick(PICK));
+  m.button(source,Lang.t("Mağaza"),false,()->m.open(6));
   install=m.button(actions,Lang.t("Quraşdır"),true,()->inspect(true));
   LinearLayout row=m.panel(panel,true,false);
   jobs=m.button(row,T("Növbə"),false,this::queueDialog);
@@ -59,8 +61,10 @@ final class Installer {
   bar=new ProgressBar(m,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);
   bar.setProgressTintList(android.content.res.ColorStateList.valueOf(Main.MINT));m.add(panel,bar,8,8);
   stage=m.text(panel,"",12,Main.MUTED,m.regular);
-  apps=m.button(m.panel(panel,true,false),Lang.t("Avtomobildəki tətbiqlər"),false,()->list(false));
-  systemApps=m.button(m.panel(panel,true,false),T("Sistem tətbiqləri"),false,()->list(true));
+  LinearLayout managed=m.panel(root,false,true);
+  m.text(managed,Main.tr("Avtomobil","Vehicle","Автомобиль"),16,Main.TEXT,m.bold);
+  apps=m.button(m.panel(managed,true,false),Lang.t("Avtomobildəki tətbiqlər"),false,()->list(false));
+  systemApps=m.button(m.panel(managed,true,false),T("Sistem tətbiqləri"),false,()->list(true));
   m.glyph(apps,6,Main.MINT);
   idle();
  }
@@ -76,9 +80,12 @@ final class Installer {
   connection.setText("●   "+T(online?"USB  /  Qoşuldu":m.selected==null?"USB  /  Ayrıldı":"USB  /  ADB aşkarlandı")+"   ›");
   connection.setTextColor(online?Main.MINT:Main.MUTED);
   boolean ready=!busy&&!working;
-  enable(zone.button,ready);enable(browse,ready);enable(sign,ready);enable(apps,ready&&m.bridge!=null);enable(systemApps,ready&&m.bridge!=null);
+  zone.refresh();enable(zone.button,ready);enable(browse,ready);enable(sign,ready);enable(apps,ready&&m.bridge!=null);enable(systemApps,ready&&m.bridge!=null);
   enable(install,ready&&m.bridge!=null&&apk!=null);
   enable(jobs,ready&&apk!=null);enable(inspect,ready&&apk!=null);enable(export,ready&&apk!=null);
+  ((View)jobs.getParent()).setVisibility(apk==null?View.GONE:View.VISIBLE);
+  export.setVisibility(apk==null?View.GONE:View.VISIBLE);
+  install.setVisibility(apk==null?View.GONE:View.VISIBLE);
   if(working){enable(m.scan,false);enable(m.send,false);enable(m.connect,false);}
  }
  void reset(){m.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);api=0;if(working){working=false;bar.setVisibility(View.GONE);note(Lang.t("Bağlantı kəsildi · nəticəni yoxla"));}}
@@ -264,9 +271,9 @@ final class Installer {
   if(api>0&&info.applicationInfo.minSdkVersion>api){note(Lang.t("Uyğun deyil · avtomobil API ")+api);return;}
   Item target=current;Bridge session=m.bridge;
   int mode=target.direct?1:sign.getSelectedItemPosition();
-  if(zone.dp>0&&mode==0){note(Main.tr("Safezone üçün imzalama seç.","Choose signing for Safezone.","Для Safezone выберите подпись."));return;}
+  if(zone.pixels!=0&&mode==0){note(Main.tr("Safezone üçün imzalama seç.","Choose signing for Safezone.","Для Safezone выберите подпись."));return;}
   new Popup(m).setTitle(Lang.t("Avtomobilə quraşdırılsın?"))
-   .setMessage((zone.dp==0?"":zone.label()+"\n")+summary.getText()+"\n\n"+(mode==1?Lang.t("Changan açarı ilə imzalanacaq."):mode==2?Lang.t("İmza dəyişəcək. Öz PKCS#12 faylını seç."):Lang.t("Mövcud imza saxlanacaq."))+
+   .setMessage((zone.pixels==0?"":zone.label()+"\n")+summary.getText()+"\n\n"+(mode==1?Lang.t("Changan açarı ilə imzalanacaq."):mode==2?Lang.t("İmza dəyişəcək. Öz PKCS#12 faylını seç."):Lang.t("Mövcud imza saxlanacaq."))+
     Lang.t("\nEyni paket varsa, yenilənəcək. Yalnız etibar etdiyin APK-nı avtomobil dayananda quraşdır."))
    .setNegativeButton(Lang.t("Ləğv et"),null).setPositiveButton(Lang.t("Davam et"),(d,w)->{
     if(current==target&&session==m.bridge&&m.bridge!=null&&!working){if(mode==1)start(CHANGAN,"123456789".toCharArray());else if(mode==2)pick(KEY);else start(null,new char[0]);}
@@ -294,14 +301,17 @@ final class Installer {
   Item installing=current;
   Bridge link=m.bridge;String pass=m.pass.getText().toString();File source=installing.file;
   if(current.direct&&key!=CHANGAN)return;
-  final int inset=zone.dp;
+  final int requested=zone.pixels;
   String expected=current.hash;
   int min=info.applicationInfo.minSdkVersion;
   int token=begin(key==null?Lang.t("Köçürülür…"):Lang.t("İmzalanır…"));
   m.worker.execute(()->{
    File signed=null;boolean transfer=false;
    try{
-    if(expected!=null)Store.check(source,expected);
+    int inset=ZonePicker.resolve(requested,link,pass);
+    if(token!=m.generation||link!=m.bridge)return;
+    if(inset>0)m.post(token,()->m.log("Safezone 2.0 · "+inset+" px"));
+    if(expected!=null){Catalog.requireListed(expected);Store.check(source,expected);}
     if(key!=null){
      signed=File.createTempFile("signed735-",".apk",m.getCacheDir());
      try(InputStream stream=key==CHANGAN?m.getAssets().open("cert.jks"):m.getContentResolver().openInputStream(key)){
@@ -338,7 +348,7 @@ final class Installer {
      finish(result);
     });
    }catch(Exception|LinkageError e){
-    if(transfer)fail(token,link);else if("Safezone".equals(e.getMessage()))m.post(token,()->finish(ZonePicker.error()));else m.post(token,()->finish(Lang.t("İmzalama alınmadı · açarı, parolu və APK-nı yoxla")));
+    if(transfer)fail(token,link);else if("SafezoneAuto".equals(e.getMessage()))m.post(token,()->finish(ZonePicker.measureError()));else if("Safezone".equals(e.getMessage()))m.post(token,()->finish(ZonePicker.error()));else m.post(token,()->finish(Lang.t("İmzalama alınmadı · açarı, parolu və APK-nı yoxla")));
    }finally{Arrays.fill(secret,'\0');if(signed!=null)signed.delete();}
   });
  }

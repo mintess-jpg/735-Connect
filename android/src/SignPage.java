@@ -105,10 +105,12 @@ final class SignPage {
  }
  void prepare(Uri key,char[] secret){
   busy(Lang.t("İmzalanır…"));
-  int inset=zone.dp;File input=source;PackageInfo pi=info;
+  int requested=zone.pixels;Bridge car=m.bridge;String password=m.pass.getText().toString();File input=source;PackageInfo pi=info;
   m.worker.execute(()->{
    File temp=null;
    try{
+    int inset=ZonePicker.resolve(requested,car,password);
+    if(inset>0)m.runOnUiThread(()->m.log("Safezone 2.0 · "+inset+" px"));
     temp=File.createTempFile("sign-output-",".apk",m.getCacheDir());
     try(InputStream in=key==null?m.getAssets().open("cert.jks"):m.getContentResolver().openInputStream(key)){
      Signer.signCopy(in,secret,input,temp,pi.applicationInfo.minSdkVersion,inset);
@@ -126,7 +128,7 @@ final class SignPage {
     });
    }catch(Exception|LinkageError e){
     if(temp!=null)temp.delete();
-    m.runOnUiThread(()->ready("Safezone".equals(e.getMessage())?ZonePicker.error():Lang.t("İmzalama alınmadı · açarı, parolu və APK-nı yoxla")));
+    m.runOnUiThread(()->ready("SafezoneAuto".equals(e.getMessage())?ZonePicker.measureError():"Safezone".equals(e.getMessage())?ZonePicker.error():Lang.t("İmzalama alınmadı · açarı, parolu və APK-nı yoxla")));
    }finally{Arrays.fill(secret,'\0');}
   });
  }
