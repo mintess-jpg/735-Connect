@@ -160,14 +160,29 @@ final class Installer {
     Item item=new Item();
     try{
      item.file=File.createTempFile("pick735-",".apk",m.getCacheDir());
-     try(InputStream in=row!=null&&uri==null?Store.download(row[3]):m.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(item.file)){
+     File cache=row!=null&&row[3].startsWith("https://www.apkmirror.com/")?Store.cached(m,row):null;
+     long[] length={cache!=null&&uri==null?cache.length():-1};
+     int last=-1;
+     try(InputStream in=row!=null&&uri==null?(cache==null?Store.download(row[3],length):new FileInputStream(cache)):m.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(item.file)){
       byte[] buf=new byte[65536];long total=0;int n;
       while((n=in.read(buf))!=-1){
        if(token!=m.generation||(total+=n)>(row==null?1073741824L:167772160L)||item.file.getUsableSpace()<16777216L)throw new IOException();
        out.write(buf,0,n);
+       if(row!=null){
+        int step=(int)(length[0]>0?Math.min(100,total*100/length[0]):total/1048576);
+        if(step!=last){
+         last=step;
+         m.post(token,()->{bar.setIndeterminate(length[0]<=0);bar.setProgress(step);note(row[0]+"  ·  "+step+(length[0]>0?"%":" MiB"));});
+        }
+       }
       }
      }
-     if(row!=null){item.hash=row[4];Store.check(item.file,item.hash);item.direct=direct;}
+     if(row!=null){item.hash=row[4];try{Store.check(item.file,item.hash);}catch(IOException e){if(cache!=null&&uri==null)cache.delete();throw e;}
+      if(cache!=null&&uri!=null){
+       try{java.nio.file.Files.copy(item.file.toPath(),cache.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);}
+       catch(IOException ignored){cache.delete();}
+      }
+      item.direct=direct;}
      try(ZipFile zip=new ZipFile(item.file)){
       if(zip.getEntry("AndroidManifest.xml")==null)throw new IOException();
       Enumeration<? extends java.util.zip.ZipEntry> entries=zip.entries();

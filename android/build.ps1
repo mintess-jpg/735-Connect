@@ -28,7 +28,7 @@ if(!(Test-Path sdk/alpha.jks)){
  keytool -genkeypair -keystore sdk/alpha.jks -storepass:env STORE_PASS -alias mobile -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=735 Connect Mobile Alpha'
  CheckResult
 }
-$apk='735-Connect-Mobile-v2.2.4.apk'
+$apk='735-Connect-Mobile-v2.3.0-beta.2.apk'
 java -jar "$bt/lib/apksigner.jar" sign --ks sdk/alpha.jks --ks-pass file:sdk/alpha.pass --out $apk out/aligned.apk
 CheckResult
 java -jar "$bt/lib/apksigner.jar" verify --verbose $apk

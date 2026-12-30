@@ -193,17 +193,6 @@ namespace ChanganApp
             return new Border{CornerRadius=new CornerRadius(9),Padding=new Thickness(10,6),
                 Background=new SolidColorBrush(((ISolidColorBrush)accent).Color,.13),Child=Label(text,14,accent,true)};
         }
-        string AppGlyph(string name){
-            switch(name){
-                case "735 Soundpad":return "♫";
-                case "DVR Share":return "◉";
-                case "HeliBoard":return "⌨";
-                case "Waze":return "➤";
-                case "NewPipe":return "▶";
-                case "microG":return "µG";
-                default:return name.Substring(0,1);
-            }
-        }
         bool demo;
         int lastTab=-1;
         async void FindTab(){
@@ -311,7 +300,7 @@ namespace ChanganApp
             layout=new Grid{RowDefinitions=new RowDefinitions("72,0,*,Auto"),ColumnDefinitions=new ColumnDefinitions(Width>=1240?"242,0,*":"218,0,*"),Background=bg,IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(24,0,0,0),VerticalAlignment=VerticalAlignment.Center};
             brand.Children.Add(new Image{Source=Picture("assets/mark.png"),Width=81,Height=27});
-            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.2.4",11,muted));
+            brand.Children.Add(Label(T("HeaderName"),19,ink,true));brand.Children.Add(Label("v2.3.0 β2",11,muted));
             var bar=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto,Auto")};
             Put(bar,brand,0);
             var search=Click("",FindTab);
@@ -369,19 +358,22 @@ namespace ChanganApp
             console.CaretIndex=journal.Length;
         }
         string MarketText(string az,string en,string ru){return StoreEntry.Local(config.Lang,az,en,ru);}
-        async Task FetchApp(StoreEntry entry,bool direct){
+        async Task FetchApp(StoreEntry entry,bool direct,TextBlock progress){
             SetTerminal(true);
             var serial=dev.Serial;
             string connect=MarketText("Cihazı qoş və yenidən cəhd et.","Connect the device and retry.","Подключите устройство и повторите.");
             if(direct&&string.IsNullOrEmpty(serial)){Log(connect);return;}
             string selected=null;
             if(entry.Manual&&entry.Cached==null){
-                if(await Choose(entry.Name+" "+entry.Version+"\n"+MarketText("APKMirror-dan APK-nı endir və seç.","Download from APKMirror and select the APK.","Скачайте APK с APKMirror и выберите файл."),new[]{"APKMirror ↗"})!=1)return;
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(entry.Url){UseShellExecute=true});
+                int choice=await Choose(entry.Name+" "+entry.Version,new[]{MarketText("APK seç","Select APK","Выбрать APK"),"APKMirror ↗"});
+                if(choice<1)return;
+                if(choice==2)System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(entry.Url){UseShellExecute=true});
                 selected=(await Pick(false)).FirstOrDefault();if(selected==null)return;
             }
             Log(entry.Name+"  ·  "+entry.Source+"  ↓  SHA-256");
-            var file=await Task.Run(()=>entry.Fetch(selected));
+            var previous=progress.Text;string file;
+            try{file=await Task.Run(()=>entry.Fetch(selected,p=>Dispatcher.UIThread.Invoke(()=>{progress.Text=entry.Name+"   "+p;})));}
+            finally{progress.Text=previous;}
             if(!direct){tab=0;Add(new[]{file});return;}
             if(serial!=dev.Serial){Log(connect);return;}
             if(await Choose(entry.Name+" "+entry.Version+"  →  "+serial,new[]{SignedInstall()})==1&&serial==dev.Serial)await InstallBatch(file);
@@ -389,23 +381,64 @@ namespace ChanganApp
         Control Overview(){
             var section=Stack(Label(T(tabs[tab]),Width>=1240?31:27,ink,true));section.Spacing=18;
             if(tab==6){
+                var cards=new System.Collections.Generic.List<Action<string,int,string>>();
+                var groups=new System.Collections.Generic.List<TextBlock>();
+                var search=new TextBox{MinHeight=40,VerticalContentAlignment=VerticalAlignment.Center,FontSize=14};
+                var category=new ComboBox{MinHeight=40,MinWidth=150,VerticalContentAlignment=VerticalAlignment.Center};
+                foreach(var name in StoreEntry.Categories(config.Lang))category.Items.Add(name);
+                category.SelectedIndex=0;
+                var caption=MarketText("Versiyaları yoxla","Check versions","Проверить версии");
+                var result=Label("",13,muted);
+                string packages="";
+                Action filter=()=>{
+                    foreach(var update in cards)update(search.Text??"",category.SelectedIndex,packages);
+                    foreach(var group in groups)group.IsVisible=string.IsNullOrWhiteSpace(search.Text)&&category.SelectedIndex==0;
+                };
+                var check=Btn(caption,async()=>{
+                    var current=dev.Serial;
+                    result.Text="…";result.IsVisible=true;
+                    try{packages=await dev.Shell(StoreEntry.Query)??"";}
+                    catch{packages="";}
+                    if(current!=dev.Serial)return;
+                    result.Text=packages.Contains("versionCode:")?"":MarketText("Versiyalar oxunmadı","Could not read versions","Не удалось прочитать версии");
+                    filter();
+                });
+                var tools=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto,Auto"),Margin=new Thickness(0,0,12,0)};
+                search.Watermark=T("AppsSearch");search.CornerRadius=new CornerRadius(10);
+                category.Margin=new Thickness(10,0);
+                Put(tools,search,0);Put(tools,category,0,1);Put(tools,check,0,2);section.Children.Add(tools);
+                search.TextChanged+=(o,e)=>filter();
+                category.SelectionChanged+=(o,e)=>filter();
+                check.IsEnabled=!string.IsNullOrEmpty(dev.Serial);
+                Hint(check,T("DeviceRequiredMsg"));
+                section.Children.Add(result);
                 int index=0;
                 foreach(var entry in StoreEntry.Read(config.Lang)){
-                    if(index==0||index==2)section.Children.Add(Label(index==0?"735   /   "+MarketText("Bizim tətbiqlər","Our apps","Наши приложения"):MarketText("Digər tətbiqlər","More apps","Другие приложения"),14,accent,true));
-                    var desc=Label(entry.Description,14,muted);desc.TextWrapping=Avalonia.Media.TextWrapping.Wrap;
-                    var install=Btn(SignedInstall(),()=>FetchApp(entry,true),true);
+                    if(index==0||index==2){var group=Label(index==0?"735   /   "+MarketText("Bizim tətbiqlər","Our apps","Наши приложения"):MarketText("Digər tətbiqlər","More apps","Другие приложения"),14,accent,true);groups.Add(group);section.Children.Add(group);}
+                    var detailsText=entry.Description+(entry.Manual?MarketText("  ·  APK faylını seç","  ·  Select the APK file","  ·  Выберите APK"):"");
+                    var desc=Label(detailsText,14,muted);desc.TextWrapping=Avalonia.Media.TextWrapping.Wrap;
+                    var install=Btn(SignedInstall(),()=>FetchApp(entry,true,desc),true);
                     install.IsEnabled=!string.IsNullOrEmpty(dev.Serial);Hint(install,T("DeviceRequiredMsg"));
                     var title=new Grid{ColumnDefinitions=new ColumnDefinitions("Auto,*,Auto")};
-                    Put(title,Badge(AppGlyph(entry.Name)),0);
+                    using(var stream=entry.Icon())Put(title,new Image{Source=new Bitmap(stream),Width=40,Height=40},0);
                     var name=Label(entry.Name,19,ink,true);name.Margin=new Thickness(12,0);Put(title,name,0,1);
                     Put(title,Badge(entry.Source+"  ·  "+entry.Version),0,2);
                     var card=Card(Stack(title,desc,
-                        Row(Btn(MarketText("+ Növbəyə əlavə et","+ Add to queue","+ В очередь"),()=>FetchApp(entry,false)),
+                        Row(Btn(MarketText("+ Növbəyə əlavə et","+ Add to queue","+ В очередь"),()=>FetchApp(entry,false,desc)),
                             install)));
                     card.Margin=new Thickness(0,0,12,0);
                     if(index++<2)card.BorderBrush=accent;
                     section.Children.Add(card);
+                    cards.Add((queryText,kind,reply)=>{
+                        card.IsVisible=entry.Matches(queryText,kind);
+                        string state=entry.State(reply,config.Lang);
+                        desc.Text=state==""?detailsText:state+"  ·  "+detailsText;
+                    });
                 }
+                var empty=Label(T("AppsEmpty"),15,muted);
+                section.Children.Add(empty);
+                cards.Add((q,k,r)=>{empty.IsVisible=!StoreEntry.Read(config.Lang).Any(app=>app.Matches(q,k));result.IsVisible=result.Text!="";});
+                filter();
                 return section;
             }
             var tint=((ISolidColorBrush)accent).Color;

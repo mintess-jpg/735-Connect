@@ -1,5 +1,25 @@
 # 735 Connect
 
+### v2.3.0-beta.2 · Preview / Önizləmə / Предварительная версия
+
+#### English
+- Search by name, package or source and filter the seven apps by category.
+- Connect over USB and choose **Check versions** to compare installed apps with the bundled catalog.
+- See download progress and app icons. Android reuses the verified Waze APK after the first manual import from APKMirror.
+- Improved Windows sidebar spacing and dark theme contrast.
+
+#### Azərbaycan dili
+- Yeddi tətbiqi ad, paket və ya mənbəyə görə axtar və kateqoriya üzrə süzgəcdən keçir.
+- USB ilə qoşul və **Versiyaları yoxla** düyməsi ilə quraşdırılmış tətbiqləri kataloqla müqayisə et.
+- Endirmə gedişi və tətbiq ikonları görünür. Android-də Waze faylını ilk dəfə APKMirror-dan seçdikdən sonra yoxlanmış nüsxə keşdən istifadə olunur.
+- Windows-da yan menyunun aralıqları və tünd temanın kontrastı düzəldildi.
+
+#### Русский
+- Ищите семь приложений по названию, пакету или источнику и фильтруйте по категории.
+- Подключитесь по USB и нажмите **Проверить версии**, чтобы сравнить установленные приложения с каталогом.
+- Добавлены значки и индикатор загрузки. После первого ручного импорта из APKMirror Android повторно использует проверенный APK Waze.
+- Исправлены отступы бокового меню и контраст тёмной темы Windows.
+
 ### v2.2.4 · Windows, Linux & Android
 
 - **EN** — The dashboard shows USB setup steps when disconnected. Queue Store apps before connecting, or install with Changan signing once connected. A different signature can prevent updates to an existing app. The ADB password starts hidden. Settings now has horizontal tabs. The terminal opens during operations and collapses with a rounded chevron. Text and rounded controls use smoother rendering.

@@ -597,7 +597,13 @@ namespace ChanganApp
             tabCapsule.Background=BrushHex("Sunken"); tabCapsule.BorderThickness=new Thickness(0); tabCapsule.Padding=new Thickness(0);
             var rail=new DockPanel();var foot=new DockPanel{};
             var railBottom=new Border{Child=foot,BorderThickness=new Thickness(0,1,0,0),BorderBrush=BrushHex("Border"),Padding=new Thickness(10,14,0,0)};
-            DockPanel.SetDock(railBottom,Dock.Bottom);rail.Children.Add(railBottom);rail.Children.Add(new ScrollViewer{Content=tabCapsule,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled});tabBar.Child=rail;
+            DockPanel.SetDock(railBottom,Dock.Bottom);rail.Children.Add(railBottom);var navigation=new ScrollViewer{Content=tabCapsule,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
+            navigation.SizeChanged+=(sender,args)=>{
+                var height=args.NewSize.Height;
+                _railTitle.Visibility=height<365?Visibility.Collapsed:Visibility.Visible;
+                foreach(var item in _tabBorders)item.Height=height<430?40:47;
+            };
+            rail.Children.Add(navigation);tabBar.Child=rail;
             _railDevice=new StackPanel();
             DockPanel.SetDock(_railDevice,Dock.Bottom);rail.Children.Insert(1,_railDevice);
             var workspace=new DockPanel(); DockPanel.SetDock(tabBar,Dock.Left); workspace.Children.Add(tabBar); Grid.SetRow(workspace,3); mainGrid.Children.Add(workspace);
